@@ -83,7 +83,7 @@ describe('keyboard-interactive password handling', () => {
     connection = new SshConnection(target, {
       onStateChange: () => {},
       onCredentialRequest: async (_targetId, kind, detail) => {
-        const names = { password: 'login password', passphrase: 'key passphrase' }
+        const names = { password: 'login password', passphrase: 'key passphrase', folder: 'folder' }
         prompts.push(kind === 'keyboard-interactive' ? detail : names[kind])
         return userAnswers.shift() ?? null
       }
