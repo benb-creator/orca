@@ -56,6 +56,7 @@ import { createNativeChatPromptInput } from './native-chat-prompt-input-adapter'
 
 import { useNativeChatComposerMount } from '@/store/native-chat/mounted-composers/native-chat-composer-mount'
 import { useNativeChatComposerMarkdown } from './markdown/use-native-chat-composer-markdown'
+import { useNativeChatDictatedWords } from './use-native-chat-dictated-words'
 import { useNativeChatPromptEditorHandle } from '../../native-chat-prompt-editor-handle'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -163,7 +164,7 @@ function NativePromptEditor({
         spellcheck: spellcheck ? 'true' : 'false',
         // Chromium on macOS still applies system text replacements under spellcheck=false; autocorrect=off stops them.
         ...(spellcheck ? {} : { autocorrect: 'off', autocapitalize: 'off' }),
-        class: `${className ?? ''} whitespace-pre-wrap break-words [&_p]:m-0 [&_p.is-editor-empty:only-child]:before:content-[attr(data-placeholder)] [&_p.is-editor-empty:only-child]:before:text-chat-foreground-faint [&_p.is-editor-empty:only-child]:before:float-start [&_p.is-editor-empty:only-child]:before:h-0 [&_p.is-editor-empty:only-child]:before:pointer-events-none`,
+        class: `${className ?? ''} whitespace-pre-wrap break-words [&_p]:m-0 [&_p.is-editor-empty:only-child]:before:content-[attr(data-placeholder)] [&_p.is-editor-empty:only-child]:before:text-chat-foreground-faint [&_p.is-editor-empty:only-child]:before:float-start [&_p.is-editor-empty:only-child]:before:h-0 [&_p.is-editor-empty:only-child]:before:pointer-events-none [&_p.is-editor-empty:has([data-dictated-words])]:before:!content-none`,
         // An absent value drops the attribute; ProseMirror would write "undefined".
         ...Object.fromEntries(
           Object.entries(events).filter(
@@ -348,6 +349,7 @@ function NativePromptEditor({
   )
   useNativeChatPromptEditorHandle(inputRef, editor, input)
   const languagePicker = useNativeChatComposerMarkdown(editor)
+  useNativeChatDictatedWords(editor, scopeKey)
   useNativeChatComposerMount(scopeKey ?? '', input, isComposing, disabled)
 
   return (

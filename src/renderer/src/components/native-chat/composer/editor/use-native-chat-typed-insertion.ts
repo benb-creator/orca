@@ -11,7 +11,7 @@ import { dictationSeparators } from '../../../../../../shared/speech/dictation/d
 const LETTER_RE = /[\p{L}\p{N}_]/u
 
 /** Hands-free words land while the user edits: after the word at the caret, never inside it. */
-function afterWord(value: string, caret: number): number {
+export function afterWord(value: string, caret: number): number {
   let at = caret
   while (at > 0 && LETTER_RE.test(value[at - 1]) && LETTER_RE.test(value[at] ?? '')) {
     at++
