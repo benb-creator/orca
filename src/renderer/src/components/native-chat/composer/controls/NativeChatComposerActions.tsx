@@ -48,6 +48,8 @@ export type NativeChatComposerActionsProps = {
   sendBlockedReason?: string | null
   /** Send was taken and is still going out: the button shows it working. */
   sendPending?: boolean
+  /** Send was pressed and waits until the dictated words are corrected; another press sends at once. */
+  correctingBeforeSend?: boolean
   /** Storage refused this draft; it is held in memory only. */
   draftNotSaved?: boolean
   isWorking: boolean
@@ -91,6 +93,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   saveReasonId,
   sendBlockedReason,
   sendPending = false,
+  correctingBeforeSend = false,
   draftNotSaved,
   isWorking,
   alternateSend,
@@ -133,7 +136,14 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       onSend()
     }
   }
-  const sendReason = sendBlockedReason ?? null
+  const sendReason =
+    sendBlockedReason ??
+    (correctingBeforeSend
+      ? t(
+          'components.native-chat.composer.correctingBeforeSend',
+          'Correcting the dictated words, then it sends. Press again to send now.'
+        )
+      : null)
   const alternateShortcut = getNativeChatSendShortcutLabel(sendShortcut, 'alternate')
   const alternateHint = alternateSend
     ? alternateSend === 'steer'
@@ -194,7 +204,11 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       disabled={sendDisabled}
       onClick={handleSend}
     >
-      {sendPending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
+      {sendPending || correctingBeforeSend ? (
+        <Loader2 className="size-4 animate-spin" />
+      ) : (
+        <ArrowUp className="size-4" />
+      )}
     </NativeChatComposerPrimaryButton>
   )
 
@@ -325,6 +339,18 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
               <NativeChatContextUsageRing usage={contextUsage} />
             ) : (
               <span aria-hidden className="size-7 pointer-coarse:size-11" />
+            )
+          }
+        ]
+      : []),
+    ...(correctingBeforeSend
+      ? [
+          {
+            id: 'correcting',
+            content: (
+              <span role="status" className="px-1 text-xs whitespace-nowrap text-muted-foreground">
+                {t('components.native-chat.composer.correcting', 'Correcting…')}
+              </span>
             )
           }
         ]

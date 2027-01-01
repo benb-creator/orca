@@ -265,3 +265,27 @@ export function slicePromptDocument(document: JSONContent, from: number, to: num
   }
   return { ...document, content: blocks.length ? blocks : [{ type: 'paragraph' }] }
 }
+
+/** Replaces serialized prompt offsets with text, keeping the picked nodes around them. */
+export function replacePromptDocumentText(
+  document: JSONContent,
+  from: number,
+  to: number,
+  text: string
+): JSONContent {
+  const pieces = [
+    slicePromptDocument(document, 0, from),
+    promptTextContent(text),
+    slicePromptDocument(document, to, Number.POSITIVE_INFINITY)
+  ]
+  const blocks: JSONContent[] = []
+  for (const [index, { content = [] }] of pieces.entries()) {
+    const [first, ...rest] = content
+    const last = index > 0 ? blocks.pop() : undefined
+    blocks.push(
+      last ? { ...last, content: [...(last.content ?? []), ...(first?.content ?? [])] } : first,
+      ...rest
+    )
+  }
+  return { ...document, content: blocks }
+}

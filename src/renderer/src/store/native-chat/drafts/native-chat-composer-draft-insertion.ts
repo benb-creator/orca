@@ -4,7 +4,10 @@ import {
   updateNativeChatComposerDraft
 } from '@/store/native-chat/drafts/native-chat-composer-draft-store'
 import { notifyDraftAppend } from '@/store/native-chat/drafts/native-chat-composer-draft-memory'
-import { appendPromptDocumentText } from '@/store/native-chat/drafts/native-chat-prompt-document-text'
+import {
+  appendPromptDocumentText,
+  replacePromptDocumentText
+} from '@/store/native-chat/drafts/native-chat-prompt-document-text'
 import { toLfPastedText } from '@/lib/clipboard/clipboard-line-endings'
 import { dictationSeparators } from '#shared/speech/dictation/dictation-transcript-spacing'
 import type {
@@ -49,4 +52,22 @@ export function insertNativeChatComposerDraftText(
   const before = readNativeChatComposerDraft(scope)
   updateNativeChatComposerDraft(scope, insert(before), 'immediate', insert)
   notifyDraftAppend(scope, insert, before)
+}
+
+/** Changes a stretch of a draft that no message box shows. */
+export function replaceNativeChatComposerDraftText(
+  scope: string,
+  from: number,
+  to: number,
+  text: string
+): void {
+  const draft = readNativeChatComposerDraft(scope)
+  updateNativeChatComposerDraft(
+    scope,
+    {
+      text: `${draft.text.slice(0, from)}${text}${draft.text.slice(to)}`,
+      document: draft.document && replacePromptDocumentText(draft.document, from, to, text)
+    },
+    'immediate'
+  )
 }

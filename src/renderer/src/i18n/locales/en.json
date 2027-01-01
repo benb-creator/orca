@@ -24212,7 +24212,9 @@
         "searchBotChats": "Search chats",
         "voiceInputOn": "Voice input is on: just talk",
         "voiceInputPaused": "Voice input is paused",
-        "voiceInputOff": "Turn on voice input"
+        "voiceInputOff": "Turn on voice input",
+        "correcting": "Correcting…",
+        "correctingBeforeSend": "Correcting the dictated words, then it sends. Press again to send now."
       },
       "tool": {
         "exitCode": "exit {{value0}}",

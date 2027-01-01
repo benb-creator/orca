@@ -2,6 +2,7 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useCallback, useEffect, useInsertionEffect, useRef, useState, type RefObject } from 'react'
 import { isDictationUnderway, type DictationSession } from './dictation-session-machine'
+import { correctBeforeSend, sendWithoutCorrection } from './hands-free-correction'
 import { dispatchDictationControl } from './dictation-control-events'
 import {
   followDictationDraft,
@@ -44,9 +45,25 @@ function toastSendCanceled(): void {
   )
 }
 
+type WaitingSend<Intent> = {
+  intent?: Intent
+  scopeKey?: string
+  sendUnshown?: (intent?: Intent) => Promise<boolean>
+  /** Its words have landed, so the draft is complete and can go out without its composer. */
+  landed?: boolean
+}
+
+/** The composer no longer shows the draft; only the pressed draft's own sender may send it. */
+async function sendUnshownDraft<Intent>(send: WaitingSend<Intent>): Promise<void> {
+  if (!(await send.sendUnshown?.(send.intent))) {
+    toastSendCanceled()
+  }
+}
+
 /**
- * A composer's Send: while it's being dictated into, it waits for the last words to land and render,
- * then sends them too. `sendUnshown` sends this draft once the composer shows another; false keeps it.
+ * A composer's Send: while it's being dictated into, it waits for the last words to land, get their
+ * correction and render, then sends them too. `sendUnshown` sends this draft once the composer shows
+ * another; false keeps it.
  */
 export function useSendAfterDictation<Intent>(
   root: RefObject<HTMLElement | null>,
@@ -54,66 +71,83 @@ export function useSendAfterDictation<Intent>(
   scopeKey?: string,
   sendUnshown?: (intent?: Intent) => Promise<boolean>
 ): (intent?: Intent) => void {
-  const [pending, setPending] = useState<{
-    intent?: Intent
-    scopeKey?: string
-    sendUnshown?: typeof sendUnshown
-  } | null>(null)
-  const released = useRef<typeof pending>(null)
-  const waiting = useRef(false)
-  const queued = useRef(false)
-  useInsertionEffect(
-    () => () => {
-      if (waiting.current) {
-        waiting.current = false
-        toastSendCanceled()
+  const [readyCount, setReadyCount] = useState(0)
+  const waiting = useRef(new Set<WaitingSend<Intent>>())
+  const ready = useRef<WaitingSend<Intent>[]>([])
+  const unmounted = useRef(false)
+  useInsertionEffect(() => {
+    unmounted.current = false
+    return () => {
+      unmounted.current = true
+      for (const send of waiting.current) {
+        if (!send.landed) {
+          waiting.current.delete(send)
+          toastSendCanceled()
+        }
       }
-    },
-    []
-  )
+    }
+  }, [])
   // Why insertion: a chat hidden by Activity still commits this render but runs no other effects until shown.
   useInsertionEffect(() => {
-    if (pending && released.current !== pending) {
-      released.current = pending
-      // The send updates state, which an insertion effect may not.
-      queueMicrotask(() => {
-        if (!waiting.current) {
-          return
+    // The send updates state, which an insertion effect may not.
+    queueMicrotask(() => {
+      for (const send of ready.current.splice(0)) {
+        if (!waiting.current.delete(send)) {
+          continue
         }
-        waiting.current = false
-        if (pending.scopeKey === scopeKey) {
-          sendMessage(pending.intent)
-          return
+        if (send.scopeKey === scopeKey) {
+          sendMessage(send.intent)
+        } else {
+          void sendUnshownDraft(send)
         }
-        // `sendMessage` now belongs to another draft; only the pressed draft's own sender may send it.
-        void (pending.sendUnshown?.(pending.intent) ?? Promise.resolve(false)).then((sent) => {
-          if (!sent) {
-            toastSendCanceled()
-          }
-        })
-      })
-    }
-  }, [pending, scopeKey, sendMessage])
+      }
+    })
+  }, [readyCount, scopeKey, sendMessage])
   return (intent) => {
-    const queue = (): void => {
-      queued.current = false
-      if (!waiting.current) {
+    // Pressed again while the correction runs: the message goes out as it is.
+    if (sendWithoutCorrection(scopeKey)) {
+      return
+    }
+    const send: WaitingSend<Intent> = { intent, scopeKey, sendUnshown }
+    const release = (): void => {
+      if (unmounted.current) {
+        if (waiting.current.delete(send)) {
+          void sendUnshownDraft(send)
+        }
         return
       }
-      setPending({ intent, scopeKey, sendUnshown })
+      ready.current.push(send)
+      setReadyCount((count) => count + 1)
     }
-    const cancel = (): void => {
-      if (queued.current) {
-        queued.current = false
-        waiting.current = false
+    const landed = (): void => {
+      if (!waiting.current.has(send)) {
+        return
+      }
+      send.landed = true
+      const correction = correctBeforeSend(scopeKey)
+      if (correction) {
+        void correction.then(release)
+      } else {
+        release()
       }
     }
-    if (root.current && composerSendQueue?.(root.current, scopeKey, queue, cancel)) {
-      queued.current = true
-      waiting.current = true
-    } else {
-      sendMessage(intent)
+    const cancel = (): void => {
+      if (!send.landed) {
+        waiting.current.delete(send)
+      }
     }
+    if (root.current && composerSendQueue?.(root.current, scopeKey, landed, cancel)) {
+      waiting.current.add(send)
+      return
+    }
+    const correction = correctBeforeSend(scopeKey)
+    if (!correction) {
+      sendMessage(intent)
+      return
+    }
+    send.landed = true
+    waiting.current.add(send)
+    void correction.then(release)
   }
 }
 

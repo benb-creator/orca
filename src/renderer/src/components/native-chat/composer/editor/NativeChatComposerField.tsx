@@ -20,6 +20,7 @@ import {
 } from '../../attachments/intake/NativeChatFileDropHint'
 
 import { useNativeChatComposerDraftUnsaved } from '../../drafts/use-native-chat-draft-unsaved'
+import { useIsCorrectingBeforeSend } from '@/components/dictation/hands-free-correction'
 import { useNativeChatComposerGlow } from '../../native-chat-composer-glow'
 import { nativeChatComposerPlaceholder } from '../controls/native-chat-composer-placeholder'
 import { useTranslate } from '@/i18n/use-translate'
@@ -145,6 +146,7 @@ export function NativeChatComposerField({
   const saveReasonId = useId()
   const saveReason = editSession && sendButtonDisabled ? editSession.saveBlockedReason : undefined
   const draftNotSaved = useNativeChatComposerDraftUnsaved(draftScopeKey)
+  const correctingBeforeSend = useIsCorrectingBeforeSend(draftScopeKey)
   const glowing = useNativeChatComposerGlow(draftScopeKey)
   const dropHint = useNativeChatFileDropHint(draftScopeKey)
   const optionCount =
@@ -440,6 +442,7 @@ export function NativeChatComposerField({
                   saveReasonId={saveReasonId}
                   sendBlockedReason={sendBlockedReason}
                   sendPending={sendPending}
+                  correctingBeforeSend={correctingBeforeSend}
                   draftNotSaved={draftNotSaved}
                   isWorking={isWorking}
                   alternateSend={alternateSend}

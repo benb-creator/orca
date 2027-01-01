@@ -6,7 +6,7 @@ export type SpokenRequest = {
   parts: { part: Part; text: string }[]
 }
 
-type SpokenFix = { part: Part; text: string }
+export type SpokenFix = { part: Part; text: string }
 
 // Older words of a very long message stay as they are, so a correction stays quick.
 const REACH_CHARS = 3000
@@ -24,8 +24,12 @@ export class SpokenDraftText {
     return this.draft
   }
 
+  get hasWords(): boolean {
+    return this.parts.length > 0
+  }
+
   get hasNewWords(): boolean {
-    return this.fresh && this.parts.length > 0
+    return this.fresh && this.hasWords
   }
 
   /** Whatever changed since the last look is the user's own. */
@@ -43,8 +47,9 @@ export class SpokenDraftText {
     }
   }
 
-  request(): SpokenRequest | null {
-    if (!this.hasNewWords) {
+  /** `again` also asks for words that were asked for before. */
+  request(again = false): SpokenRequest | null {
+    if (!(again ? this.hasWords : this.hasNewWords)) {
       return null
     }
     this.fresh = false

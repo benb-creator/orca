@@ -1,3 +1,4 @@
+import { useCallback, useSyncExternalStore } from 'react'
 import { useAppStore } from '@/store'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import {
@@ -9,8 +10,12 @@ import {
   readNativeChatComposerDraft,
   subscribeToNativeChatComposerDraft
 } from '@/store/native-chat/drafts/native-chat-composer-draft-store'
+import { replaceNativeChatComposerDraftText } from '@/store/native-chat/drafts/native-chat-composer-draft-insertion'
 import { nativeChatComposerScopeDestination } from '@/store/native-chat/mounted-composers/native-chat-composer-destination'
-import type { DictationComposerTarget } from '@/store/slices/dictation/dictation-composer-registry'
+import {
+  getDictationComposerElement,
+  type DictationComposerTarget
+} from '@/store/slices/dictation/dictation-composer-registry'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
 import { setSourceControlActionDefault } from '#shared/source-control/ai/recipes/source-control-ai-actions'
@@ -25,17 +30,24 @@ import {
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import type { DictationContext } from '#shared/speech/speech-types'
 import { insertText } from './dictation-insertion-target'
-import { SpokenDraftText } from './spoken-draft-text'
+import { SpokenDraftText, type SpokenFix } from './spoken-draft-text'
 
 // Gathers the phrases of a few breaths into one request.
 const GATHER_MS = 1500
 const REPLY_TIMEOUT_MS = 30_000
+// Send waits this long for the correction; then the message goes out as heard.
+const SEND_WAIT_MS = 20_000
 // Words wait for a pause in the user's typing, so they don't land inside a word.
 const TYPING_PAUSE_MS = 700
 const CHAT_MESSAGES = 4
 const CHAT_CHARS = 3000
 
-type Listening = { target: DictationComposerTarget; context: DictationContext }
+type Listening = {
+  target: DictationComposerTarget
+  context: DictationContext
+  /** The chat's latest messages, kept for a correction that runs after the user left the chat. */
+  chat?: string
+}
 
 /** The server the chat runs on. Null for a chat of this computer, where no agent may be started. */
 function chatServer({ target, context }: Listening): RuntimeClientTarget | null {
@@ -59,8 +71,8 @@ function latestChatMessages(root: HTMLElement): string {
     .slice(-CHAT_CHARS)
 }
 
-/** Asks the chat's own agent, which gets the message anyway; null when it can't correct. */
-async function askChatAgent(listening: Listening, message: string): Promise<string | null> {
+/** The chat's own agent, which gets the message anyway; null when it can't or shall not correct. */
+function correctingAgent(listening: Listening) {
   const { settings } = useAppStore.getState()
   const agentId = listening.target.chat?.agent
   const server = chatServer(listening)
@@ -86,26 +98,35 @@ async function askChatAgent(listening: Listening, message: string): Promise<stri
     },
     operation: 'dictationCleanup'
   })
-  if (!resolved.ok) {
+  return resolved.ok ? { voice: settings.voice, server, params: resolved.value.params } : null
+}
+
+async function askChatAgent(listening: Listening, message: string): Promise<string | null> {
+  const agent = correctingAgent(listening)
+  if (!agent) {
     return null
   }
   const { context, target } = listening
+  const shown = getDictationComposerElement(target.scopeKey ?? '')
+  if (shown) {
+    listening.chat = latestChatMessages(shown)
+  }
   const { text } = await callRuntimeRpc<RpcResultByMethod['speech.dictation.correct']>(
-    server,
+    agent.server,
     'speech.dictation.correct',
     {
       prompt: buildDictationCorrectionPrompt({
         message,
-        chat: latestChatMessages(target.root),
+        chat: listening.chat ?? '',
         terms: dictationVocabulary(
-          dictationTermsFor(settings.voice, {
+          dictationTermsFor(agent.voice, {
             dictationTerms: context.repoTerms,
             displayName: context.repoName
           })
         ),
-        correctionWord: dictationCorrectionWord(settings.voice)
+        correctionWord: dictationCorrectionWord(agent.voice)
       }),
-      sourceControlAiResolvedParams: resolved.value.params
+      sourceControlAiResolvedParams: agent.params
     },
     { timeoutMs: REPLY_TIMEOUT_MS }
   )
@@ -119,51 +140,85 @@ export function hasWordsToLand(): boolean {
   return waitingToLand > 0
 }
 
+const sendListeners = new Set<() => void>()
+
 function createDraftCorrector(listening: Listening) {
   const spoken = new SpokenDraftText()
   const scopeKey = (): string => listening.target.scopeKey ?? ''
   const readDraft = (): string => readNativeChatComposerDraft(scopeKey()).text
   let landing = false
-  let asking = false
+  let running: Promise<void> | null = null
+  /** The last request brought no correction. */
+  let missed = false
+  /** Set while Send waits for the correction; ends the wait. */
+  let sendNow: (() => void) | null = null
   let typedAt = Number.NEGATIVE_INFINITY
   let timer: number | undefined
 
+  const apply = ({ part: { start, end }, text }: SpokenFix): boolean => {
+    const box = nativeChatComposerScopeDestination(scopeKey())
+    if (box?.correctText) {
+      return box.correctText(spoken.text, start, end, text)
+    }
+    replaceNativeChatComposerDraftText(scopeKey(), start, end, text)
+    return true
+  }
   const correct = async (): Promise<void> => {
-    timer = undefined
     spoken.typed(readDraft())
-    const request = spoken.request()
+    const request = spoken.request(missed)
     if (!request) {
       return
     }
-    asking = true
     const reply = await askChatAgent(listening, request.message).catch((error: unknown) => {
       // The reason can quote the dictated words.
       console.warn('[dictation] correction failed:', error instanceof Error ? error.name : '')
       return null
     })
-    asking = false
+    missed = !reply?.includes('<spoken')
     spoken.typed(readDraft())
     for (const fix of spoken.fixes(request, reply ?? '')) {
-      const box = nativeChatComposerScopeDestination(scopeKey())
-      const { start, end } = fix.part
       landing = true
-      if (box?.correctText?.(spoken.text, start, end, fix.text)) {
+      if (apply(fix)) {
         spoken.fixed(fix)
+      } else {
+        missed = true
       }
       landing = false
     }
-    correctSoon()
+  }
+  const run = (): Promise<void> => {
+    window.clearTimeout(timer)
+    timer = undefined
+    running = correct().finally(() => {
+      running = null
+      correctSoon()
+    })
+    return running
   }
   const correctSoon = (): void => {
-    if (timer === undefined && !asking && spoken.hasNewWords) {
-      timer = window.setTimeout(() => void correct(), GATHER_MS)
+    if (timer === undefined && !running && !sendNow && spoken.hasNewWords) {
+      timer = window.setTimeout(() => void run(), GATHER_MS)
     }
   }
+  const correctRest = async (): Promise<void> => {
+    await running
+    if (spoken.hasNewWords || missed) {
+      await run()
+    }
+  }
+  /** Dictated words in the draft still lack a correction that the chat's agent can give. */
+  const isUncorrected = (): boolean =>
+    spoken.hasWords &&
+    (running !== null || missed || spoken.hasNewWords) &&
+    correctingAgent(listening) !== null
   return {
+    listening,
+    isUncorrected,
     insert: async (text: string): Promise<boolean> => {
       waitingToLand++
       try {
-        while (performance.now() - typedAt < TYPING_PAUSE_MS) {
+        // Words said after Send belong to the next message.
+        while (sendNow || performance.now() - typedAt < TYPING_PAUSE_MS) {
           await new Promise((resolve) => window.setTimeout(resolve, 100))
         }
         spoken.typed(readDraft())
@@ -178,34 +233,84 @@ function createDraftCorrector(listening: Listening) {
       }
     },
     /** Each edit by hand is seen on its own, so only the words it touches count as typed. */
-    watch: () =>
-      subscribeToNativeChatComposerDraft(scopeKey(), () => {
-        if (!landing) {
-          spoken.typed(readDraft())
-          typedAt = performance.now()
-        }
+    unwatch: subscribeToNativeChatComposerDraft(scopeKey(), () => {
+      if (!landing) {
+        spoken.typed(readDraft())
+        typedAt = performance.now()
+      }
+    }),
+    finishForSend: (): Promise<void> | null => {
+      spoken.typed(readDraft())
+      if (!isUncorrected()) {
+        return null
+      }
+      window.clearTimeout(timer)
+      timer = undefined
+      const wait = Promise.withResolvers<void>()
+      const limit = window.setTimeout(wait.resolve, SEND_WAIT_MS)
+      sendNow = wait.resolve
+      sendListeners.forEach((listener) => listener())
+      void correctRest().then(wait.resolve, wait.resolve)
+      return wait.promise.then(() => {
+        window.clearTimeout(limit)
+        sendNow = null
+        // The next words wait until this message has left the draft.
+        typedAt = performance.now()
+        sendListeners.forEach((listener) => listener())
       })
+    },
+    isHoldingSend: () => sendNow !== null,
+    sendNow: () => sendNow?.()
   }
 }
 
-let current: {
-  listening: Listening
-  corrector: ReturnType<typeof createDraftCorrector>
-  unwatch: () => void
-} | null = null
+const correctors = new Set<ReturnType<typeof createDraftCorrector>>()
+
+const correctorOf = (scopeKey: string | undefined) =>
+  [...correctors].find(({ listening }) => listening.target.scopeKey === scopeKey)
 
 /** Inserts dictated words into a chat's draft and has them corrected by meaning while the user talks on. */
 export function correctedInsertion(
   target: DictationComposerTarget,
   context: DictationContext
 ): (text: string) => Promise<boolean> {
-  if (!current || current.listening.target.scopeKey !== target.scopeKey) {
-    current?.unwatch()
-    const listening = { target, context }
-    const corrector = createDraftCorrector(listening)
-    current = { listening, corrector, unwatch: corrector.watch() }
+  let corrector = correctorOf(target.scopeKey)
+  for (const other of correctors) {
+    if (other !== corrector && !other.isUncorrected()) {
+      other.unwatch()
+      correctors.delete(other)
+    }
   }
-  // The same draft can come back in a new element.
-  Object.assign(current.listening, { target, context })
-  return current.corrector.insert
+  if (corrector) {
+    // The same draft can come back in a new element.
+    Object.assign(corrector.listening, { target, context })
+  } else {
+    corrector = createDraftCorrector({ target, context })
+    correctors.add(corrector)
+  }
+  return corrector.insert
+}
+
+/** Before a draft is sent: corrects its dictated words that have no correction yet. Null when there is nothing to wait for. */
+export function correctBeforeSend(scopeKey: string | undefined): Promise<void> | null {
+  return correctorOf(scopeKey)?.finishForSend() ?? null
+}
+
+/** A second Send while the first waits for the correction: it goes out as it is. False when none waits. */
+export function sendWithoutCorrection(scopeKey: string | undefined): boolean {
+  const corrector = correctorOf(scopeKey)
+  const waits = corrector?.isHoldingSend() === true
+  corrector?.sendNow()
+  return waits
+}
+
+/** This draft is on its way out and only waits for its correction. */
+export function useIsCorrectingBeforeSend(scopeKey: string): boolean {
+  return useSyncExternalStore(
+    useCallback((listener: () => void) => {
+      sendListeners.add(listener)
+      return () => sendListeners.delete(listener)
+    }, []),
+    () => correctorOf(scopeKey)?.isHoldingSend() === true
+  )
 }
