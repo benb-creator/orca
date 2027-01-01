@@ -324,13 +324,11 @@ const pacmanElectronRuntimeDependencies = [
   'libnotify',
   'dbus',
   'nss',
-  'libxss',
-  'libxtst',
   'xdg-utils',
   'at-spi2-core',
-  'util-linux-libs',
   'libsecret',
   'alsa-lib',
+  // Electron's program needs its libgbm.so.1.
   'mesa'
 ]
 
@@ -1282,10 +1280,7 @@ module.exports = {
       ...pacmanElectronRuntimeDependencies,
       'openssh',
       'python',
-      'python-gobject',
-      'xdotool',
-      'xclip',
-      'xorg-server-xvfb'
+      'python-gobject'
     ],
     afterInstall: 'resources/linux/packaging/pacman-after-install.sh',
     afterRemove: 'resources/linux/packaging/pacman-after-remove.sh',
@@ -1296,7 +1291,9 @@ module.exports = {
       '--after-upgrade',
       join(__dirname, '..', 'resources', 'linux', 'packaging', 'pacman-after-install.sh'),
       '--pacman-optional-depends',
-      'docker: run coding agents in containers on this computer'
+      'docker: run coding agents in containers on this computer',
+      '--pacman-optional-depends',
+      'wl-clipboard: copy files to the clipboard'
     ]
   },
   beforeBuild: electronBuilderNativeRebuild,
