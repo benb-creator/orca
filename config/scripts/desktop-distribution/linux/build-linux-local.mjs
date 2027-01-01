@@ -2,6 +2,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
+import { buildContainerServer } from '../../orcad-distribution/container-server/build-container-server.mjs'
 
 const SUPPORTED_ARCHES = new Set(['x64', 'arm64'])
 
@@ -60,5 +61,9 @@ export function runLocalLinuxBuild({
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
-  runLocalLinuxBuild({ extraArgs: process.argv.slice(2) })
+  const server = await buildContainerServer()
+  runLocalLinuxBuild({
+    extraArgs: process.argv.slice(2),
+    environment: { ...process.env, ...server }
+  })
 }

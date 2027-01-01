@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { buildContainerServer } from '../../orcad-distribution/container-server/build-container-server.mjs'
 
 export function createLocalBuildVersion(baseVersion, timestamp, commit) {
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(baseVersion)) {
@@ -62,6 +63,7 @@ export function buildMacLocalElectronBuilderArgs({
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+  const server = await buildContainerServer()
   const identity = getLocalBuildIdentity()
   const version = process.env.ORCA_LOCAL_BUILD_VERSION?.trim() || identity.version
   console.log(`[build:mac] local update version ${version}`)
@@ -71,6 +73,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
     {
       env: {
         ...process.env,
+        ...server,
         ORCA_BUILD_COMMIT: process.env.ORCA_BUILD_COMMIT?.trim() || identity.commit,
         ORCA_LOCAL_BUILD_VERSION: version
       },

@@ -66,6 +66,7 @@ pnpm dev:fresh [--keep] [--seed-from[=<profile dir>]]   # temporary profile, rem
 - Before a cross-architecture build (including `pnpm build:mac`, which builds x64 and arm64), run `pnpm install:release`.
 - On macOS, `pnpm build` and `pnpm build:native` build universal (arm64 + x86_64) Swift helpers, which need full Xcode. If the Command Line Tools are the active developer directory, run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer pnpm build` or `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
 - `pnpm build:linux` writes an AppImage and a Pacman package (`orca-ide-<version>-x86_64.pkg.tar.zst`, install with `sudo pacman -U`) to `dist/`. The Pacman package needs `bsdtar`, which Arch and Manjaro ship. `pnpm build:mac` writes the DMG and must run on a Mac.
+- Both also build the Orca server that runs in the containers. This needs a running Docker daemon that you can use without `sudo`. On Linux it is built for this computer's processor type, on a Mac for both. `ORCA_SERVER_ARCHES=x64,arm64` builds both on Linux too, which needs `qemu-user-static-binfmt`.
 - On Linux, `pnpm build`, `pnpm build:native`, and packaging need a running Docker daemon for the clipboard helper. For native Wayland development, run `pnpm build:native` before `pnpm dev`. See the [clipboard build guide](../native/wayland-clipboard/README.md#building-and-testing).
 
 ## Scripts You Will Use
