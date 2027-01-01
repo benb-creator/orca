@@ -165,10 +165,11 @@ export function labelWithContainer(
   name: string | undefined,
   previous: string | undefined
 ): string {
+  if (name === previous) {
+    // The user may have renamed the host since.
+    return label
+  }
   const suffix = ` · ${previous}`
-  const plain =
-    previous && previous !== name && label.endsWith(suffix)
-      ? label.slice(0, -suffix.length)
-      : label
+  const plain = previous && label.endsWith(suffix) ? label.slice(0, -suffix.length) : label
   return !name || plain.includes(name) ? plain : `${plain} · ${name}`
 }
