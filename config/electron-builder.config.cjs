@@ -318,6 +318,22 @@ const rpmElectronRuntimeDependencies = [
   '(mesa-libgbm or libgbm1)'
 ]
 
+// electron-builder's pacman defaults name packages Arch no longer ships (http-parser, libappindicator-gtk3).
+const pacmanElectronRuntimeDependencies = [
+  'gtk3',
+  'libnotify',
+  'dbus',
+  'nss',
+  'libxss',
+  'libxtst',
+  'xdg-utils',
+  'at-spi2-core',
+  'util-linux-libs',
+  'libsecret',
+  'alsa-lib',
+  'mesa'
+]
+
 // Mirror OS document extensions: CJS packager cannot import TS; keep startup/os-opened-documents.ts and NSIS hooks aligned.
 const MARKDOWN_FILE_EXTENSIONS = ['md', 'markdown', 'mdx']
 const TABULAR_FILE_EXTENSIONS = ['csv', 'tsv']
@@ -1201,8 +1217,7 @@ module.exports = {
         filter: ['orca-archive-keyring.asc', 'orca-archive-keyring.gpg']
       }
     ],
-    // Keep local artifacts aligned with the release pipeline.
-    target: ['AppImage', 'deb', 'rpm'],
+    target: ['AppImage', 'pacman'],
     maintainer: 'stablyai',
     category: 'Development;IDE'
   },
@@ -1257,13 +1272,38 @@ module.exports = {
       '--rpm-rpmbuild-define=_build_id_links none'
     ]
   },
+  pacman: {
+    packageName: 'orca-ide',
+    artifactName: `orca-ide-\${version}-${isLinuxArm64Release ? 'aarch64' : 'x86_64'}.pkg.tar.zst`,
+    compression: 'zstd',
+    depends: [
+      ...pacmanElectronRuntimeDependencies,
+      'openssh',
+      'python',
+      'python-gobject',
+      'xdotool',
+      'xclip',
+      'xorg-server-xvfb'
+    ],
+    afterInstall: 'resources/linux/packaging/pacman-after-install.sh',
+    afterRemove: 'resources/linux/packaging/pacman-after-remove.sh',
+    fpm: [
+      ...appImageNodeRuntimeFpmArgs,
+      ...appImageServeLauncherFpmArgs,
+      // pacman runs post_upgrade, not post_install, when it replaces an older version.
+      '--after-upgrade',
+      join(__dirname, '..', 'resources', 'linux', 'packaging', 'pacman-after-install.sh'),
+      '--pacman-optional-depends',
+      'docker: run coding agents in containers on this computer'
+    ]
+  },
   beforeBuild: electronBuilderNativeRebuild,
   // Dual-arch builds need target node-pty rebuilds or Intel Macs get arm64 binaries and posix_spawnp failure.
   // beforeBuild performs targeted rebuild then returns false to skip optional cpu-features.
   npmRebuild: true,
   publish: {
     provider: 'github',
-    owner: 'stablyai',
+    owner: 'benb-creator',
     repo: devChannelRepo ?? 'orca',
     // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
     releaseType: devChannelRepo ? 'prerelease' : 'draft',

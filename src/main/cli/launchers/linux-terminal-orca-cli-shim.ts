@@ -45,7 +45,7 @@ export function ensureLinuxTerminalOrcaCliShimDir(
     : (resolveAppImageRuntimeIdentity({ resourcesPath })?.appImagePath ?? null)
   const hasUnverifiedAppImage =
     !hasExplicitAppImagePath && !appImagePath && hasAppImagePathEnvironment()
-  // apt/dnf upgrade deb/rpm files in place while Orca runs, so an inherited APPIMAGE must not pin them.
+  // apt/dnf/pacman upgrade their files in place while Orca runs, so an inherited APPIMAGE must not pin them.
   const packageType =
     hasUnverifiedAppImage && resourcesPath
       ? readPayloadMarker(
@@ -54,7 +54,8 @@ export function ensureLinuxTerminalOrcaCliShimDir(
           PACKAGE_TYPE_MARKER_MAX_BYTES
         )
       : null
-  const isRootPackage = packageType === 'deb' || packageType === 'rpm'
+  const isRootPackage =
+    packageType === 'deb' || packageType === 'rpm' || packageType === 'pacman'
   // An unverified APPIMAGE (file moved, or inherited from another app) still leaves the running app's launcher.
   if (appImagePath || (hasUnverifiedAppImage && !isRootPackage)) {
     return ensureAppImageShim(options, resourcesPath, appImagePath)

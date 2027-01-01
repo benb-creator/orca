@@ -80,7 +80,9 @@ const parseMarker = (raw: string): LinuxPackageType => {
     ? value
     : value === 'AppImage'
       ? 'non-root'
-      : (warnMarkerUnusable('marker is not AppImage, deb, or rpm'), 'unusable')
+      : value === 'pacman'
+        ? 'unusable'
+        : (warnMarkerUnusable('marker is not AppImage, deb, or rpm'), 'unusable')
 }
 
 function parseMarkerBuffer(buf: Buffer, bytesRead: number): LinuxPackageType {
