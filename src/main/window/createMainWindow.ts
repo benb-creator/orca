@@ -77,6 +77,9 @@ export function loadMainWindow(mainWindow: BrowserWindow, observer?: MainWindowL
   )
 }
 
+const FIRST_LAUNCH_WIDTH = 1280
+const FIRST_LAUNCH_HEIGHT = 840
+
 export function createMainWindow(
   nativeSettings: NativeSettingsProjection | null,
   opts?: CreateMainWindowOptions
@@ -98,11 +101,14 @@ export function createMainWindow(
   }
   const savedMaximized = nativeSettings?.getUI().windowMaximized ?? false
   const savedFullScreen = nativeSettings?.getUI().windowFullScreen ?? false
-  // Fill the primary work area on first launch; later launches honor saved bounds.
+  // First launch opens a normal window, clearly smaller than the screen; later launches honor saved bounds.
   const defaultBounds = (() => {
     try {
       const { width, height } = screen.getPrimaryDisplay().workAreaSize
-      return { width, height }
+      return {
+        width: Math.max(MIN_WIDTH, Math.min(FIRST_LAUNCH_WIDTH, Math.round(width * 0.8))),
+        height: Math.max(MIN_HEIGHT, Math.min(FIRST_LAUNCH_HEIGHT, Math.round(height * 0.8)))
+      }
     } catch {
       return { width: 1200, height: 800 }
     }
