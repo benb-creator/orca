@@ -149,6 +149,9 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
       return page
     },
 
+    /** For a chat whose conversation another process writes. */
+    followOutsideHistory: atRestHistory.request,
+    readOutsideHistory: atRestHistory.readNow,
     readModelCatalog,
     attentionReads: {
       workspace: async (

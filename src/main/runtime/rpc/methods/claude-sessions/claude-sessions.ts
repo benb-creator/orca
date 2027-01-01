@@ -28,6 +28,18 @@ async function chatsByClaudeSession(runtime: OrcaRuntimeService): Promise<Map<st
   )
 }
 
+/** The chats that showed a running session at the last listing. */
+let followed: ReadonlySet<string> = new Set()
+
+/** Reads on in their conversations, and a last time where the session ended since. */
+function followRunningSessions(chats: readonly Chat[]): void {
+  const running = new Set(chats.map(({ sessionId }) => sessionId))
+  for (const sessionId of new Set([...followed, ...running])) {
+    getStructuredAgentSessionHost()?.reads.followOutsideHistory(sessionId)
+  }
+  followed = running
+}
+
 export const CLAUDE_SESSION_METHODS = [
   defineMethod({
     name: 'claudeSessions.running',
@@ -41,9 +53,11 @@ export const CLAUDE_SESSION_METHODS = [
     ): Promise<RpcResultByMethod['claudeSessions.running']> => {
       const running = await listRunningClaudeSessions()
       if (running.length === 0) {
+        followRunningSessions([])
         return { sessions: [] }
       }
       const chats = await chatsByClaudeSession(runtime)
+      followRunningSessions(running.flatMap(({ sessionId }) => chats.get(sessionId) ?? []))
       return {
         sessions: running.map(({ pid: _pid, ...session }) => {
           const chat = chats.get(session.sessionId)
@@ -58,8 +72,13 @@ export const CLAUDE_SESSION_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: EndRunningClaudeSessionParams,
-    handler: async (params): Promise<RpcResultByMethod['claudeSessions.end']> => ({
-      outcome: await endRunningClaudeSession(params.sessionId, params.evenIfWorking === true)
-    })
+    handler: async (params, { runtime }): Promise<RpcResultByMethod['claudeSessions.end']> => {
+      const outcome = await endRunningClaudeSession(params.sessionId, params.evenIfWorking === true)
+      const chat = (await chatsByClaudeSession(runtime)).get(params.sessionId)
+      if (outcome === 'gone' && chat) {
+        await getStructuredAgentSessionHost()?.reads.readOutsideHistory(chat.sessionId)
+      }
+      return { outcome }
+    }
   })
 ]

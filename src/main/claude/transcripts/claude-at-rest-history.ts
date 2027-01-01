@@ -1,6 +1,7 @@
 // Reconciles an idle Claude structured chat journal with completed external terminal turns on disk
 // without spawning a Claude process, using the shared bounded file-proof cache.
 
+import { BoundedMap } from '#shared/collections/bounded-map'
 import { splitWorktreeIdForFilesystem } from '#shared/worktree/id'
 import { isLegacyAgentSessionAccountHome } from '#shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { activeProviderContext } from '#shared/agent-session/conversation-context/agent-session-provider-context'
@@ -31,10 +32,15 @@ import { catchUpClaudeTranscript } from './claude-transcript-catch-up'
 import type { ClaudeTranscriptTail } from './claude-transcript-tail'
 import { isClaudeTranscriptFinalReply } from './claude-transcript-turn-end'
 import { proveClaudeExternalHistoryAdvance } from './claude-at-rest-history-proof'
+import { isClaudeTranscriptRootPrompt } from './claude-transcript-root-prompt'
+import { newestSavedClaudeRow } from './claude-newest-saved-row'
+import { ranClaudeSessionWhenListed } from '../running-sessions/running-claude-sessions'
 
 const CLAUDE_AT_REST_TIMEOUT_MS = 10_000
 const CLAUDE_AT_REST_MAX_BYTES = 8 * 1024 * 1024
 const CLAUDE_AT_REST_MAX_RECORDS = 2_000
+const FOLLOWED_MAX_CHATS = 256
+const FOLLOWED_TURN_MAX_ROWS = 500
 
 type ClaudeAtRestHistoryReconciler = {
   reconcile: (input: StructuredAgentSessionGoneRun) => Promise<void>
@@ -87,6 +93,11 @@ export function createClaudeAtRestHistoryReconciler(options?: {
   const maxBytes = options?.maxBytes ?? CLAUDE_AT_REST_MAX_BYTES
   const maxRecords = options?.maxRecords ?? CLAUDE_AT_REST_MAX_RECORDS
 
+  /** Where a chat reads on that follows a process outside of Orca: before the turn under way. */
+  const followed = new BoundedMap<string, { savedLeaf: string | undefined; from: string }>({
+    maxEntries: FOLLOWED_MAX_CHATS
+  })
+
   const history = {
     async run(
       input: StructuredAgentSessionGoneRun | Advance
@@ -94,7 +105,7 @@ export function createClaudeAtRestHistoryReconciler(options?: {
       const advance = 'settlement' in input ? input : undefined
       const { record, journal, logger, assertCurrent } = input
       const head = activeProviderContext(record).head?.handle
-      const leafUuid = head ? claudeProviderHandleLeafUuid(head) : undefined
+      const savedLeaf = (head && claudeProviderHandleLeafUuid(head)) || undefined
       if (
         record.provider !== 'claude' ||
         !supportsClaudeStructuredLocation(record.location) ||
@@ -102,7 +113,7 @@ export function createClaudeAtRestHistoryReconciler(options?: {
         !head ||
         !isAgentSessionProviderHandleInNamespace(head, CLAUDE_STRUCTURED_HANDLE_NAMESPACE) ||
         !isSafeClaudeSessionId(head.nativeId) ||
-        !leafUuid ||
+        (advance && !savedLeaf) ||
         pendingAgentSessionRewindFork(record.rewind, head.nativeId)?.replacesSessionId ===
           head.nativeId
       ) {
@@ -124,7 +135,7 @@ export function createClaudeAtRestHistoryReconciler(options?: {
         home: admittedHome,
         head: JSON.stringify([
           providerSessionId,
-          leafUuid,
+          savedLeaf,
           record.rewind?.operationId,
           record.rewind?.phase,
           record.providerContextBoundary?.operationId,
@@ -201,10 +212,38 @@ export function createClaudeAtRestHistoryReconciler(options?: {
           return
         }
 
-        const validateTail = (tail: ClaudeTranscriptTail) =>
-          tail.rows.every(
-            (row) => row.sessionId === undefined || row.sessionId === providerSessionId
-          ) && isCompleteClaudeAtRestTail(tail)
+        const lastFollowed = followed.get(record.sessionId)
+        const following =
+          !advance && lastFollowed?.savedLeaf === savedLeaf ? lastFollowed : undefined
+        // A chat continued from Claude Code has no saved leaf before its first turn in Orca.
+        const leafUuid =
+          following?.from ??
+          savedLeaf ??
+          (await newestSavedClaudeRow(journal, providerSessionId, signal))
+        if (!leafUuid) {
+          return
+        }
+        const follows =
+          !advance && (following !== undefined || ranClaudeSessionWhenListed(providerSessionId))
+        let readOnFrom = leafUuid
+        let goesOn = false
+        const validateTail = (tail: ClaudeTranscriptTail) => {
+          const { rows } = tail
+          const turnStart = rows.findLastIndex(isClaudeTranscriptRootPrompt)
+          // A very long turn is not read again from its start each time.
+          const readFrom =
+            rows.length - turnStart > FOLLOWED_TURN_MAX_ROWS
+              ? rows.findLast((row) => row.type === 'user')
+              : rows[turnStart - 1]
+          readOnFrom = readFrom ? String(readFrom.uuid) : leafUuid
+          goesOn = !isCompleteClaudeAtRestTail(tail)
+          return (
+            rows.every(
+              (row) => row.sessionId === undefined || row.sessionId === providerSessionId
+            ) &&
+            (follows || !goesOn)
+          )
+        }
         const current = async (active = signal) => {
           const latest = await cache.statAdmittedFile(proof.transcriptPath, active, assertCurrent)
           return latest.kind === 'found' && isAtRestHistoryProofEqual(latest.proof, proof)
@@ -271,11 +310,15 @@ export function createClaudeAtRestHistoryReconciler(options?: {
           skipEmptyCommit: true,
           skipIfRunningTurn: true,
           validateTail,
+          tailGoesOn: () => goesOn,
           onDeterministicDecline: () => {
             deterministicDecline = true
           }
         })
         if (caughtUp) {
+          if (follows) {
+            followed.set(record.sessionId, { savedLeaf, from: readOnFrom })
+          }
           cache.commitClean(token, {
             proof,
             offset: proof.size,
@@ -297,8 +340,14 @@ export function createClaudeAtRestHistoryReconciler(options?: {
       await history.run(input)
     },
     proveAdvance: (input) => history.run(input),
-    forget: (sessionId) => cache.forget(sessionId),
-    clear: () => cache.clear(),
+    forget: (sessionId) => {
+      followed.delete(sessionId)
+      cache.forget(sessionId)
+    },
+    clear: () => {
+      followed.clear()
+      cache.clear()
+    },
     get cacheSize() {
       return cache.size
     }

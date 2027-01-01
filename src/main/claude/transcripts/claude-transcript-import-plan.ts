@@ -64,6 +64,8 @@ export function createClaudeTranscriptImportPlan(input: {
   /** The chat's running turn this import may end; `prompted` when every row read follows its prompt. */
   runningTurn?: { itemId: string; userItemId?: string; prompted?: boolean }
   externalAuth?: () => boolean
+  /** The last turn goes on in another process, so its end is not known yet. */
+  goesOn?: boolean
 }) {
   const mutations = new Map<string, ReturnType<typeof journalLifecycleItemMutation>>()
   const { saved, peek, localPrompt, scopeOf, promptScope, dependencies, load } = input.items
@@ -313,6 +315,9 @@ export function createClaudeTranscriptImportPlan(input: {
     },
     finish: async (): Promise<HistoryCatchUpPlan[] | null> => {
       input.check()
+      if (input.goesOn) {
+        workAt = undefined
+      }
       idle()
       translator.flush()
       await flushAppends()

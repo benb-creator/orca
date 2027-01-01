@@ -28,6 +28,8 @@ const ListedSession = z.object({
 
 type RunningSession = RunningClaudeSession & { pid: number }
 
+let lastListed: ReadonlySet<string> = new Set()
+
 function sessionStatus(status: string | undefined): RunningClaudeSession['status'] {
   return status === 'idle' || status === 'waiting' ? status : 'working'
 }
@@ -73,8 +75,13 @@ export async function listRunningClaudeSessions(): Promise<RunningSession[]> {
       ]
     })
   )
-  return sessions.flat()
+  const running = sessions.flat()
+  lastListed = new Set(running.map(({ sessionId }) => sessionId))
+  return running
 }
+
+/** Whether the session ran outside of Orca when the sessions were last listed. */
+export const ranClaudeSessionWhenListed = (sessionId: string): boolean => lastListed.has(sessionId)
 
 /** Two processes on one conversation lose messages, so a chat waits for the other one's end. */
 export async function assertClaudeSessionNotRunning(sessionId: string): Promise<void> {

@@ -158,15 +158,16 @@ export function scheduleOpenStructuredAgentSessionAtRestHistory(
   },
   onShown: (sessionId: string) => void
 ) {
+  const run = (sessionId: string, signal?: AbortSignal): Promise<void> => {
+    const ctx = context()
+    return refreshOpenStructuredAgentSessionAtRestHistory(
+      { ...ctx, isStarting: (sid) => ctx.runtimeState.startFlights.has(sid), signal },
+      sessionId
+    )
+  }
   const scheduler = createStructuredAgentSessionAtRestHistoryScheduler({
     logger: () => context().deps.logger,
-    run: (sessionId, signal) => {
-      const ctx = context()
-      return refreshOpenStructuredAgentSessionAtRestHistory(
-        { ...ctx, isStarting: (sid) => ctx.runtimeState.startFlights.has(sid), signal },
-        sessionId
-      )
-    },
+    run,
     watchClose: (sessionId, closed) =>
       context().sessions.observeConversationPublications(sessionId, {
         next: ({ kind }) => {
@@ -218,6 +219,8 @@ export function scheduleOpenStructuredAgentSessionAtRestHistory(
   return {
     /** Only a chat still open whose agent reconciles at rest takes a slot. */
     request,
+    /** At once, for a caller that starts the agent next. */
+    readNow: (sessionId: string): Promise<void> => run(sessionId),
     /** Wraps subscribe so shown=true refreshes at rest and removing a subscriber cancels only its demand. */
     subscribe: async (
       input: AgentSessionSubscribeInput,

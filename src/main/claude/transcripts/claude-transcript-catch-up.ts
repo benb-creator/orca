@@ -77,6 +77,8 @@ export async function catchUpClaudeTranscript(input: {
   skipEmptyCommit?: boolean
   skipIfRunningTurn?: boolean
   validateTail?: (tail: ClaudeTranscriptTail) => boolean
+  /** Whether the last turn of the validated tail goes on in another process. */
+  tailGoesOn?: () => boolean
   /** Called only when catch-up declines deterministically (not on transient/stale/abort skips). */
   onDeterministicDecline?: () => void
   rethrowError?: (error: unknown) => boolean
@@ -257,6 +259,7 @@ export async function catchUpClaudeTranscript(input: {
         rewound: planned.hasRows ? (tail?.rewound ?? !afterFirstPrompt) : null,
         check,
         ...(input.externalAuth ? { externalAuth: input.externalAuth } : {}),
+        ...(input.tailGoesOn?.() ? { goesOn: true } : {}),
         ...(input.runningTurn ? { runningTurn: input.runningTurn } : {})
       })
       try {
