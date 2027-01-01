@@ -1,9 +1,13 @@
 /** Each returns whether the text landed; `scopeKey` is where the draft is now, if it moved. */
 type ComposerInsert = (text: string, scopeKey?: string) => boolean
 
+/** Set on a chat's message box: whose chat it is, and the Orca server it runs on (null for this app). */
+export type DictationChat = { agent: string; environmentId: string | null }
+
 type RegisteredComposerTarget = {
   insert: ComposerInsert
   scopeKey?: string
+  chat?: DictationChat
 }
 
 /** Where a dictation's words go; `scopeKey` follows the draft, and `discarded` means it is gone. */
@@ -36,6 +40,11 @@ function notifyComposerTargetListeners(): void {
 
 export function followDictationDraft(target: DictationComposerTarget): void {
   followedTarget = new WeakRef(target)
+}
+
+/** The draft the running dictation writes into. */
+export function dictatedDraftScope(): string | undefined {
+  return followedTarget?.deref()?.scopeKey
 }
 
 /** The draft under `from` is now under `to`, or was discarded (null). */
@@ -75,6 +84,29 @@ export function getDictationComposerElement(scopeKey: string): HTMLElement | nul
   return element?.isConnected ? element : null
 }
 
+function shownChat(root: HTMLElement | null | undefined): DictationComposerTarget | null {
+  if (!root) {
+    return null
+  }
+  const entry = composerTargets.get(root)
+  // Dialogs hide the page behind them with aria-hidden.
+  return entry?.chat &&
+    root.checkVisibility() &&
+    !root.closest('[hidden], [inert], [aria-hidden="true"]')
+    ? { kind: 'composer', ...entry, root }
+    : null
+}
+
+/** The chat to listen in when no message box has focus: `last` while it is shown, else the only one shown. */
+export function shownDictationChat(last: string | undefined): DictationComposerTarget | null {
+  const previous = last ? shownChat(composerElementsByScope.get(last)) : null
+  if (previous) {
+    return previous
+  }
+  const shown = [...composerElementsByScope.values()].flatMap((root) => shownChat(root) ?? [])
+  return shown.length === 1 ? shown[0] : null
+}
+
 export function subscribeDictationComposerTargets(listener: () => void): () => void {
   composerTargetListeners.add(listener)
   return () => {
@@ -86,9 +118,10 @@ export function subscribeDictationComposerTargets(listener: () => void): () => v
 export function registerDictationComposerTarget(
   root: HTMLElement,
   insert: ComposerInsert,
-  scopeKey?: string
+  scopeKey?: string,
+  chat?: DictationChat
 ): () => void {
-  const entry: RegisteredComposerTarget = { insert, scopeKey }
+  const entry: RegisteredComposerTarget = { insert, scopeKey, chat }
   composerTargets.set(root, entry)
   if (scopeKey) {
     composerElementsByScope.set(scopeKey, root)

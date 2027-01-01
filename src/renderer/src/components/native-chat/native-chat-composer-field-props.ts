@@ -14,6 +14,7 @@ import type {
 } from '../../../../shared/native-chat/input/native-chat-session-options'
 import type { NativeChatComposerGoalMode } from './composer/submit/use-native-chat-composer-submit'
 import type { NativeChatFollowUpBehavior } from '../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
+import type { NativeChatVoiceInput } from './composer/editor/use-native-chat-dictation'
 import type { NativeChatSteerChordPreview } from '../../../../shared/native-chat/input/composer/use-native-chat-steer-chord-preview'
 import type { NativeChatImageRuntimeContext } from './media/images/native-chat-image-runtime-context'
 import type { NativeChatComposerImageAttachment } from '@/store/native-chat/attachments/native-chat-image-attachment'
@@ -60,6 +61,7 @@ export type NativeChatComposerFieldProps = {
   /** After Stop, describe whether the host queues the next message as a card or holds the send. */
   afterStop?: NativeChatAfterStopSend
   attachDisabled: boolean
+  voiceInput?: NativeChatVoiceInput
   dictationDisabled: boolean
   isDictating: boolean
   isDictationHoldMode: boolean

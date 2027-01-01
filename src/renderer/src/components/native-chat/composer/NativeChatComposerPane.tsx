@@ -408,7 +408,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
     const workspace = useWorkspaceProps(terminalTabId, structuredTransport, isWorking)
     const workspaceFooter =
       editSession || launchPrompt ? undefined : <NativeChatComposerDetails {...workspace} />
-    const dict = Dictation.useNativeChatDictation(textareaRef, disabled)
+    const dict = Dictation.useNativeChatDictation(textareaRef, disabled, draftScopeKey)
     const contextUsage = useNativeChatContextUsageSummary(structuredTransport)
     const hasNotices = up.notices.length > 0
     useLayoutEffect(() => {

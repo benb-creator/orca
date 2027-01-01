@@ -31,6 +31,8 @@ const FINISH_SPINNER_DELAY_MS = 200
 const CLOUD_LIMIT_WARNING_SECONDS = CLOUD_DICTATION_MAX_SECONDS - 60
 
 type DictationIndicatorProps = {
+  /** Hands-free in a chat: only a waiting send or a failure shows the pill. */
+  quiet?: boolean
   /** The mic is recording (and buffering) while the speech engine is still starting. */
   captureLive: boolean
   anchor: DictationPillAnchor | null
@@ -58,6 +60,9 @@ export function DictationIndicator({
   ...props
 }: DictationIndicatorProps & DictationSetupProps) {
   const dictationState = useAppStoreKey('dictationState')
+  if (props.quiet && dictationState !== 'idle' && dictationState !== 'error' && !props.queued) {
+    return null
+  }
   if (isDictationPillShown(dictationState)) {
     return <DictationPill {...props} />
   }

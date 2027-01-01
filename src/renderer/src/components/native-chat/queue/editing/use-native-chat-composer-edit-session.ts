@@ -98,6 +98,7 @@ export function useNativeChatComposerEditSession({
     return undefined
   }, [isEditing, root, handle, draftScopeKey])
 
+  const environmentId = structuredTransport?.runtimeEnvironmentId ?? null
   useLayoutEffect(() => {
     const element = root.current
     if (!element) {
@@ -120,9 +121,10 @@ export function useNativeChatComposerEditSession({
         })
         return true
       },
-      draftScopeKey
+      draftScopeKey,
+      { agent, environmentId }
     )
-  }, [draftScopeKey, root])
+  }, [draftScopeKey, root, agent, environmentId])
 
   const refuseEditCommand = useCallback(
     (text: string): boolean => {

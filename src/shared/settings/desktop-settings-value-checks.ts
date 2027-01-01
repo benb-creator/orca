@@ -250,6 +250,7 @@ export const VOICE_FIELD_CHECKS: { readonly [K in keyof VoiceSettings]-?: ValueC
   microphoneDeviceLabel: isNullOrStr,
   unloadModelAfterMinutes: isNullOr(isNonNegNum),
   stopAfterSilenceSeconds: isOpt(isNullOr(isNonNegNum)),
+  handsFree: isOpt(isBool),
   speechGpu: isOpt(isOneOf(['auto', 'off'])),
   dictationTerms: isOpt((v) => Array.isArray(v) && v.every(isStrictObject(DICTATION_TERM_SPEC))),
   dictationRepoNameHint: isOpt(isBool),

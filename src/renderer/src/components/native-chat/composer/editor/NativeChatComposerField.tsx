@@ -104,6 +104,7 @@ export function NativeChatComposerField({
   escapeStopArmed = false,
   afterStop,
   attachDisabled,
+  voiceInput,
   dictationDisabled,
   isDictating,
   isDictationHoldMode,
@@ -433,6 +434,7 @@ export function NativeChatComposerField({
                 <NativeChatComposerActions
                   editSession={editSession}
                   attachDisabled={attachDisabled}
+                  voiceInput={voiceInput}
                   dictationDisabled={dictationDisabled}
                   sendDisabled={sendButtonDisabled}
                   saveReasonId={saveReasonId}

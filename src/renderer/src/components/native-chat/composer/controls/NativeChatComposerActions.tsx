@@ -30,6 +30,7 @@ import { NativeChatComposerGoalChip } from './NativeChatComposerGoalChip'
 import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButton'
 import { NativeChatAttachButton } from './NativeChatAttachButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
+import type { NativeChatVoiceInput } from '../editor/use-native-chat-dictation'
 import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
 import type { NativeChatOptionPickerRequest } from '../../session/options/controls/native-chat-option-picker-request'
@@ -38,6 +39,7 @@ import type { NativeChatSteerChordPreview } from '../../../../../../shared/nativ
 export type NativeChatComposerActionsProps = {
   editSession?: { cancel: () => void; saveBlockedReason?: string }
   attachDisabled: boolean
+  voiceInput?: NativeChatVoiceInput
   dictationDisabled: boolean
   sendDisabled: boolean
   /** The id of the line saying why Save is disabled, which the message box also points to. */
@@ -83,6 +85,7 @@ export type NativeChatComposerActionsProps = {
 export const NativeChatComposerActions = memo(function NativeChatComposerActions({
   editSession,
   attachDisabled,
+  voiceInput,
   dictationDisabled,
   sendDisabled,
   saveReasonId,
@@ -132,22 +135,21 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   }
   const sendReason = sendBlockedReason ?? null
   const alternateShortcut = getNativeChatSendShortcutLabel(sendShortcut, 'alternate')
-  const alternateHint =
-    alternateSend
-      ? alternateSend === 'steer'
-        ? steerInterrupts
-          ? t(
-              'components.native-chat.composer.alternateInterruptHint',
-              '{{shortcut}} to interrupt & send',
-              { shortcut: alternateShortcut }
-            )
-          : t('components.native-chat.composer.alternateSteerHint', '{{shortcut}} to steer', {
-              shortcut: alternateShortcut
-            })
-        : t('components.native-chat.composer.alternateQueueHint', '{{shortcut}} to queue', {
+  const alternateHint = alternateSend
+    ? alternateSend === 'steer'
+      ? steerInterrupts
+        ? t(
+            'components.native-chat.composer.alternateInterruptHint',
+            '{{shortcut}} to interrupt & send',
+            { shortcut: alternateShortcut }
+          )
+        : t('components.native-chat.composer.alternateSteerHint', '{{shortcut}} to steer', {
             shortcut: alternateShortcut
           })
-      : null
+      : t('components.native-chat.composer.alternateQueueHint', '{{shortcut}} to queue', {
+          shortcut: alternateShortcut
+        })
+    : null
   // Enter sending is what people expect; only the other choices need saying.
   const plainHint =
     sendShortcut !== 'enter' && !editSession
@@ -192,17 +194,14 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       disabled={sendDisabled}
       onClick={handleSend}
     >
-      {sendPending ? (
-        <Loader2 className="size-4 animate-spin" />
-      ) : (
-        <ArrowUp className="size-4" />
-      )}
+      {sendPending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
     </NativeChatComposerPrimaryButton>
   )
 
   const attach = <NativeChatAttachButton disabled={attachDisabled} onAttach={onAttach} />
   const dictation = (
     <NativeChatDictationButton
+      voiceInput={voiceInput}
       disabled={dictationDisabled}
       isDictating={isDictating}
       isHoldMode={isDictationHoldMode}

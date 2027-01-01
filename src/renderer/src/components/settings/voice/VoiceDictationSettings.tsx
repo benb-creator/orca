@@ -14,7 +14,11 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { localizeUnassignedDisplay } from '@/i18n/unassigned-label'
 import { Button } from '../../ui/button'
 import { Switch } from '../../ui/switch'
-import { SettingsRow, SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
+import {
+  SettingsRow,
+  SettingsSwitchRow,
+  SettingsSegmentedControl
+} from '../form-controls/SettingsFormControls'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { isSpeechModelDownloading } from './voice-speech-model-rows'
 import { speechModelLabel } from './speech-model-label'
@@ -159,6 +163,15 @@ export function VoiceDictationSettings(props: VoiceDictationSettingsProps): Reac
             ]}
           />
         }
+      />
+      <SettingsSwitchRow
+        label={t('components.settings.voice.handsFree.label', 'Hands-free in chats')}
+        description={t(
+          'components.settings.voice.handsFree.description',
+          'Listens in the chat you are in. Press Enter or Send to send. The microphone in the message box switches it too.'
+        )}
+        checked={voiceSettings.handsFree === true}
+        onChange={() => onUpdateVoiceSettings({ handsFree: !voiceSettings.handsFree })}
       />
     </SettingsGroup>
   )

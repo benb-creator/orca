@@ -130,7 +130,9 @@ async function sendIfStillQueued(
 /** The composer handles its own Enter. Both chat and terminal sends wait for delivery. */
 export function useDictationQueuedSend(
   sessionRef: RefObject<DictationSession>,
-  keptRef: RefObject<DictationKeptRecording | null>
+  keptRef: RefObject<DictationKeptRecording | null>,
+  /** Every word said has landed, so a chat's Send goes out at once and dictation runs on. */
+  sendsNow?: () => boolean
 ) {
   const queuedRef = useRef<{ run: number; send: QueuedSend; cancel?: () => void } | null>(null)
   const [queuedKind, setQueuedKind] = useState<DictationQueuedSendKind | null>(null)
@@ -164,12 +166,12 @@ export function useDictationQueuedSend(
       if (target?.kind !== 'composer') {
         return false
       }
-      return matchesComposer(target, root, scopeKey) && queue('chat', send, cancel)
+      return matchesComposer(target, root, scopeKey) && !sendsNow?.() && queue('chat', send, cancel)
     }
     return () => {
       composerSendQueue = null
     }
-  }, [keptRef, queue, sessionRef])
+  }, [keptRef, queue, sessionRef, sendsNow])
 
   const handleEnter = useCallback(
     ({ target: eventTarget }: KeyboardEvent): boolean => {
@@ -203,7 +205,7 @@ export function useDictationQueuedSend(
 
   /** Runs this session's queued send once its words land, none if any went to the clipboard; the pill waits for it. */
   const release = useCallback(
-    async (run: number, confirmed: boolean): Promise<void> => {
+    async (run: number, confirmed: boolean, allowSilence = false): Promise<void> => {
       const delivery = keptRef.current?.deliver
       if (!delivery || sessionRef.current.run !== run) {
         return
@@ -217,7 +219,7 @@ export function useDictationQueuedSend(
       const stillQueued = (): boolean => sessionRef.current.run === run
       await sendIfStillQueued(
         queued.send,
-        confirmed && landed && !!delivery.landedText().trim(),
+        confirmed && landed && (allowSilence || !!delivery.landedText().trim()),
         stillQueued
       ).finally(() => {
         // A later session may have queued its own send meanwhile; leave that one alone.

@@ -4,6 +4,11 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useAudioCapture } from '@/components/dictation/use-audio-capture'
 import { DictationIndicator } from './DictationIndicator'
 import { captureInsertionTarget } from './dictation-insertion-target'
+import {
+  followDictationDraft,
+  type DictationComposerTarget
+} from '@/store/slices/dictation/dictation-composer-registry'
+import { useHandsFreeDictation } from './use-hands-free-dictation'
 import { captureDictationContext } from './dictation-context'
 import { dictationPillAnchorFor, type DictationPillAnchor } from './dictation-pill-anchor'
 import {
@@ -81,10 +86,34 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
   const [failure, setFailure] = useState<DictationFailureKind | null>(null)
   // A new recording gets a fresh pill (timer and all); a retry keeps the one it failed in.
   const [recordingKey, setRecordingKey] = useState(0)
+  // Hands-free shows itself on the message box's microphone, so its dictation needs no pill.
+  const [inChat, setInChat] = useState(false)
+  const handsFree = voice?.handsFree === true
+  const handsFreeHeldRef = useRef(false)
+  const startedHandsFreeRef = useRef(false)
+  const lastFinalAtRef = useRef(0)
   const isIdle = useCallback(() => sessionRef.current.phase === 'idle', [])
+  const dictatedChat = useCallback((): string | null => {
+    const target = keptRef.current?.target
+    return target?.kind === 'composer' ? ((target.chat && target.scopeKey) ?? null) : null
+  }, [])
+  /** The chat hands-free is listening in; null for any other dictation. */
+  const handsFreeChat = useCallback(
+    () => (useAppStore.getState().settings?.voice?.handsFree ? dictatedChat() : null),
+    [dictatedChat]
+  )
+  const sendsNow = useCallback((): boolean => {
+    const { tentative, speechPending } = useAppStore.getState().liveText
+    return (
+      handsFreeChat() !== null &&
+      !speechPending &&
+      !tentative.trim() &&
+      getLastSpeechAt() <= lastFinalAtRef.current
+    )
+  }, [handsFreeChat, getLastSpeechAt])
   const { setup, setupTarget, closeSetup, hasPendingStart, invalidatePendingStart, readyToRecord } =
     useDictationSpeechModelSetup(voice, isIdle, setPillAnchor, onFirstRunEnd)
-  const queuedSend = useDictationQueuedSend(sessionRef, keptRef)
+  const queuedSend = useDictationQueuedSend(sessionRef, keptRef, sendsNow)
   const { clear: clearQueuedSend, release: releaseQueuedSend } = queuedSend
   const cleanup = useDictationCleanup(keptRef)
   const { land: landCleanup, interrupt: interruptCleanup } = cleanup
@@ -139,14 +168,22 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
       }
       // Read the current preview after cleanup so a late final takes precedence.
       const preview = useAppStore.getState().liveText.tentative.trim()
+      const inHandsFree = startedHandsFreeRef.current || handsFreeChat() !== null
       if (preview && keptRef.current?.target?.kind === 'composer') {
         deliverRef.current?.(preview)
-      } else if (!sessionRef.current.heardFinalText && getCapturedChunkCount() > 0) {
+      } else if (
+        !inHandsFree &&
+        !sessionRef.current.heardFinalText &&
+        getCapturedChunkCount() > 0
+      ) {
         showNoSpeechDetectedToast()
       }
       await releaseQueuedSend(
         run,
-        stopped && !preview && !captureInterrupted.current && sessionRef.current.heardFinalText
+        stopped &&
+          !preview &&
+          (inHandsFree || (!captureInterrupted.current && sessionRef.current.heardFinalText)),
+        inHandsFree
       )
       if (sessionRef.current.run === run) {
         dispatch({ type: 'ended' })
@@ -158,13 +195,15 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
       getCapturedChunkCount,
       stoppedSessions,
       releaseQueuedSend,
-      landCleanup
+      landCleanup,
+      handsFreeChat
     ]
   )
 
   /** The error pill when the recording can be retried; otherwise the toast, as nothing is left to retry. */
   const showFailure = useCallback(
     (kind: DictationFailureKind | null, showToast: () => void) => {
+      handsFreeHeldRef.current = true
       interruptCleanup()
       dispatch({ type: 'fail' })
       if (kind && canRetryDictation(keptRef.current)) {
@@ -211,129 +250,141 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
     await finishDictationSession(next)
   }, [dispatch, finishCapture, finishDictationSession, invalidatePendingStart])
 
-  const startDictation = useCallback(async () => {
-    if (!canStartDictation(sessionRef.current.phase)) {
-      return
-    }
-
-    const modelId = voice?.sttModel
-    if (!modelId || !voice?.enabled) {
-      if (!setup()) {
-        showDictationNoModelToast()
+  const startDictation = useCallback(
+    async (chat?: DictationComposerTarget) => {
+      if (!canStartDictation(sessionRef.current.phase)) {
+        return
       }
-      return
-    }
 
-    const insertionTarget = captureInsertionTarget()
-    const context = captureDictationContext()
-    if (!(await readyToRecord(voice)) || !canStartDictation(sessionRef.current.phase)) {
-      return
-    }
-
-    const { run, sessionId } = dispatch({ type: 'start' })
-    if (sessionId === null) {
-      return
-    }
-    const isCurrent = (): boolean => sessionRef.current.run === run
-    const deliver = createDictationTranscriptDelivery(shouldHoldForCleanup())
-    const kept = createDictationKeptRecording(insertionTarget, deliver, context)
-    deliverRef.current = (text) => deliver(text, kept.target)
-    keptRef.current = kept
-    setRecordingKey((key) => key + 1)
-    captureInterrupted.current = false
-    setCaptureLive(false)
-    setPillAnchor(dictationPillAnchorFor(insertionTarget))
-
-    // A stop that arrived while starting is still this run's stop.
-    const stopQueued = (): boolean => isCurrent() && sessionRef.current.phase === 'stopping'
-    try {
-      // Capture and buffer before slow worker startup so speech during model load is retained.
-      const preferredMicrophoneDeviceId = voice?.microphoneDeviceId ?? null
-      await startCapture({
-        bufferAudio: true,
-        sessionId,
-        microphoneDeviceId: preferredMicrophoneDeviceId,
-        microphoneDeviceLabel: voice?.microphoneDeviceLabel ?? null,
-        onFrame: kept.keep,
-        onMicrophoneSelected: (fellBack) => {
-          if (!fellBack) {
-            micFallbackNotifiedForRef.current = null
-          } else if (
-            !stopQueued() &&
-            micFallbackNotifiedForRef.current !== preferredMicrophoneDeviceId
-          ) {
-            micFallbackNotifiedForRef.current = preferredMicrophoneDeviceId
-            showMicrophoneFallbackToast()
-          }
-        },
-        onInterrupted: () => {
-          captureInterrupted.current = true
-        },
-        onCaptureLost: () => {
-          if (isCurrent()) {
-            showMicrophoneDisconnectedToast()
-            void stopDictation()
-          }
-        },
-        onAudioLimitReached: () => {
-          kept.reachedHostLimit()
-          if (isCurrent()) {
-            showCloudLimitToast()
-            void stopDictation()
-          }
+      const modelId = voice?.sttModel
+      if (!modelId || !voice?.enabled) {
+        if (!chat && !setup()) {
+          showDictationNoModelToast()
         }
-      })
-      if (!isCurrent()) {
         return
       }
-      if (stopQueued()) {
-        stopCapture({ preserveBufferedAudio: true })
-      }
-      setCaptureLive(true)
 
-      await window.api.speech.startDictation(modelId, context, sessionId)
-      if (isCurrent()) {
-        await flushBufferedAudio()
+      const insertionTarget = chat ?? captureInsertionTarget()
+      if (chat) {
+        followDictationDraft(chat)
       }
-      if (!isCurrent()) {
+      const context = captureDictationContext()
+      if (!(await readyToRecord(voice)) || !canStartDictation(sessionRef.current.phase)) {
+        return
+      }
+
+      const { run, sessionId } = dispatch({ type: 'start' })
+      if (sessionId === null) {
+        return
+      }
+      const isCurrent = (): boolean => sessionRef.current.run === run
+      const deliver = createDictationTranscriptDelivery(!chat && shouldHoldForCleanup())
+      const kept = createDictationKeptRecording(insertionTarget, deliver, context)
+      deliverRef.current = (text) => deliver(text, kept.target)
+      keptRef.current = kept
+      setRecordingKey((key) => key + 1)
+      captureInterrupted.current = false
+      setCaptureLive(false)
+      setPillAnchor(dictationPillAnchorFor(insertionTarget))
+      setInChat(insertionTarget?.kind === 'composer' && insertionTarget.chat !== undefined)
+      startedHandsFreeRef.current = chat !== undefined
+      lastFinalAtRef.current = performance.now()
+
+      // A stop that arrived while starting is still this run's stop.
+      const stopQueued = (): boolean => isCurrent() && sessionRef.current.phase === 'stopping'
+      try {
+        // Capture and buffer before slow worker startup so speech during model load is retained.
+        const preferredMicrophoneDeviceId = voice?.microphoneDeviceId ?? null
+        await startCapture({
+          bufferAudio: true,
+          sessionId,
+          microphoneDeviceId: preferredMicrophoneDeviceId,
+          microphoneDeviceLabel: voice?.microphoneDeviceLabel ?? null,
+          onFrame: kept.keep,
+          onMicrophoneSelected: (fellBack) => {
+            if (!fellBack) {
+              micFallbackNotifiedForRef.current = null
+            } else if (
+              !stopQueued() &&
+              micFallbackNotifiedForRef.current !== preferredMicrophoneDeviceId
+            ) {
+              micFallbackNotifiedForRef.current = preferredMicrophoneDeviceId
+              showMicrophoneFallbackToast()
+            }
+          },
+          onInterrupted: () => {
+            captureInterrupted.current = true
+          },
+          onCaptureLost: () => {
+            if (isCurrent()) {
+              showMicrophoneDisconnectedToast()
+              void stopDictation()
+            }
+          },
+          onAudioLimitReached: () => {
+            kept.reachedHostLimit()
+            if (isCurrent()) {
+              if (handsFreeChat() === null) {
+                showCloudLimitToast()
+              }
+              void stopDictation()
+            }
+          }
+        })
+        if (!isCurrent()) {
+          return
+        }
+        if (stopQueued()) {
+          stopCapture({ preserveBufferedAudio: true })
+        }
+        setCaptureLive(true)
+
+        await window.api.speech.startDictation(modelId, context, sessionId)
+        if (isCurrent()) {
+          await flushBufferedAudio()
+        }
+        if (!isCurrent()) {
+          await stoppedSessions.cancel(sessionId)
+          return
+        }
+        if (dispatch({ type: 'engine-ready' }).phase === 'stopping') {
+          await finishDictationSession(sessionRef.current)
+          return
+        }
+        recordFeatureInteraction('voice-dictation')
+      } catch (err) {
+        if (!isCurrent()) {
+          return
+        }
+        stopCapture()
         await stoppedSessions.cancel(sessionId)
-        return
+        if (!isCurrent()) {
+          return
+        }
+        const message = String(err)
+        if (message.includes('dictation_canceled')) {
+          dispatch({ type: 'cancel' })
+          return
+        }
+        showFailure(dictationStartFailureKind(message), () => showDictationStartErrorToast(message))
       }
-      if (dispatch({ type: 'engine-ready' }).phase === 'stopping') {
-        await finishDictationSession(sessionRef.current)
-        return
-      }
-      recordFeatureInteraction('voice-dictation')
-    } catch (err) {
-      if (!isCurrent()) {
-        return
-      }
-      stopCapture()
-      await stoppedSessions.cancel(sessionId)
-      if (!isCurrent()) {
-        return
-      }
-      const message = String(err)
-      if (message.includes('dictation_canceled')) {
-        dispatch({ type: 'cancel' })
-        return
-      }
-      showFailure(dictationStartFailureKind(message), () => showDictationStartErrorToast(message))
-    }
-  }, [
-    voice,
-    dispatch,
-    startCapture,
-    flushBufferedAudio,
-    stopCapture,
-    stopDictation,
-    finishDictationSession,
-    stoppedSessions,
-    recordFeatureInteraction,
-    showFailure,
-    setup,
-    readyToRecord
-  ])
+    },
+    [
+      voice,
+      dispatch,
+      startCapture,
+      flushBufferedAudio,
+      stopCapture,
+      stopDictation,
+      finishDictationSession,
+      stoppedSessions,
+      recordFeatureInteraction,
+      showFailure,
+      setup,
+      readyToRecord,
+      handsFreeChat
+    ]
+  )
 
   const retryDictation = useDictationRetry({
     modelId: voice?.sttModel,
@@ -345,6 +396,24 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
     showFailure
   })
 
+  useHandsFreeDictation({
+    on: handsFree && voice?.enabled === true && !!voice.sttModel,
+    phase: dictationState,
+    settingUp: setupTarget !== null,
+    held: handsFreeHeldRef,
+    dictatedChat,
+    start: (chat) => void startDictation(chat),
+    stop: () => void stopDictation()
+  })
+
+  // The shortcut ends hands-free itself; a mere stop would only start again.
+  const stopByShortcut = useCallback(() => {
+    if (voice && handsFreeChat() !== null) {
+      void appStoreActions.updateSettings({ voice: { ...voice, handsFree: false } })
+    }
+    return stopDictation()
+  }, [voice, handsFreeChat, stopDictation])
+
   const toggleDictation = useCallback(() => {
     // A second press while the model check runs takes the first one back.
     if (hasPendingStart()) {
@@ -352,13 +421,14 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
       return
     }
     if (isDictationUnderway(sessionRef.current.phase)) {
-      void stopDictation()
+      void stopByShortcut()
     } else {
       void startDictation()
     }
-  }, [startDictation, stopDictation, hasPendingStart, invalidatePendingStart])
+  }, [startDictation, stopByShortcut, hasPendingStart, invalidatePendingStart])
 
-  const recording = isDictationUnderway(dictationState)
+  const quiet = handsFree && inChat
+  const recording = isDictationUnderway(dictationState) && !quiet
   useEffect(() => {
     if (!recording) {
       return
@@ -375,7 +445,10 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
     retry: () => void retryDictation(),
     handleEnter: queuedSend.handleEnter,
     // The error pill leaves Esc to Settings and dialogs; only its ✕ discards the recording.
-    escCancels: () => hasPendingStart() || !canStartDictation(sessionRef.current.phase)
+    // Hands-free leaves it to the chat, where it stops the agent.
+    escCancels: () =>
+      handsFreeChat() === null &&
+      (hasPendingStart() || !canStartDictation(sessionRef.current.phase))
   })
 
   const { isHolding } = useHoldDictationGesture({
@@ -385,13 +458,13 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
     voice,
     terminalShortcutPolicy,
     startDictation,
-    stopDictation
+    stopDictation: stopByShortcut
   })
 
   useDictationSilenceStop(
     dictationState === 'listening',
     voice?.dictationMode,
-    stopAfterSilenceSeconds(voice),
+    quiet ? null : stopAfterSilenceSeconds(voice),
     getLastSpeechAt,
     isHolding,
     () => void stopDictation()
@@ -402,6 +475,7 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
     onLiveText: setLiveText,
     onFinal: (text) => {
       dispatch({ type: 'final-text' })
+      lastFinalAtRef.current = performance.now()
       deliverRef.current?.(text)
     },
     onStopped: (sessionId) => stoppedSessions.record(sessionId),
@@ -422,6 +496,7 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
     <DictationIndicator
       key={recordingKey}
       captureLive={captureLive}
+      quiet={quiet}
       anchor={pillAnchor}
       failure={failure}
       queued={queuedSend.queuedKind}

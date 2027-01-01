@@ -4,8 +4,20 @@ import {
   type NativeChatComposerInput
 } from './native-chat-composer-input'
 import { useCallback, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import { useAppStore } from '@/store'
 import { withQuoteAppended } from '../../drafts/native-chat-selection-quote-draft'
 import { dictationSeparators } from '../../../../../../shared/speech/dictation/dictation-transcript-spacing'
+
+const LETTER_RE = /[\p{L}\p{N}_]/u
+
+/** Hands-free words land while the user edits: after the word at the caret, never inside it. */
+function afterWord(value: string, caret: number): number {
+  let at = caret
+  while (at > 0 && LETTER_RE.test(value[at - 1]) && LETTER_RE.test(value[at] ?? '')) {
+    at++
+  }
+  return at
+}
 
 /** Insert/focus through the composer input for paste and imperative callers. */
 export function useNativeChatTypedInsertion(args: {
@@ -59,8 +71,12 @@ export function useNativeChatTypedInsertion(args: {
         return false
       }
       const { value } = textarea
-      const selectionStart = textarea.selectionStart ?? value.length
-      const selectionEnd = textarea.selectionEnd ?? selectionStart
+      let selectionStart = textarea.selectionStart ?? value.length
+      let selectionEnd = textarea.selectionEnd ?? selectionStart
+      if (options?.dictated && useAppStore.getState().settings?.voice?.handsFree) {
+        selectionEnd = afterWord(value, selectionEnd)
+        selectionStart = selectionEnd
+      }
       const before = value.slice(0, selectionStart)
       const after = value.slice(selectionEnd)
       const { leading, trailing } = options?.dictated
