@@ -30,6 +30,7 @@ import {
   settingsFileEdits,
   type SettingsFileContent
 } from './settings-file-names'
+import { orcaFolder } from '../containers/orca-folder'
 import { watchSettingsFile, type SettingsFileWatch } from './settings-file-watch'
 
 const WRITE_DELAY_MS = 250
@@ -75,7 +76,7 @@ export class SettingsFileService {
     readonly path: string,
     private readonly home = homedir()
   ) {
-    this.defaults = getDefaultSettings(home)
+    this.defaults = getDefaultSettings(orcaFolder())
     this.announcedStatus = this.getStatus()
     store.parts.preferences.onSettingsApplied((previous, next) => {
       if (this.applying) {

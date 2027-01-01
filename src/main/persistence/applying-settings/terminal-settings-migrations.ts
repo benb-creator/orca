@@ -20,6 +20,7 @@ import {
   isActualPlainObject,
   sanitizeStringRecord
 } from '#shared/settings/desktop-settings-value-checks'
+import { orcaFolder } from '../../containers/orca-folder'
 import type { RetiredGlobalSettings } from './retired-global-settings'
 
 /** A blank, raw ~ or padded absolute path resolves inside each repo (#23896, #34944, STA-14308); normalize at the store boundary. */
@@ -34,7 +35,7 @@ export function normalizeWorkspaceDirSetting(
               normalizeWorkspaceDirInput(settings.workspaceDir, process.platform === 'win32'),
               homedir()
             )
-          : getDefaultWorkspaceDir(homedir())
+          : getDefaultWorkspaceDir(orcaFolder())
       }
     : settings
 }

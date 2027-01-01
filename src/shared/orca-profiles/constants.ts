@@ -41,15 +41,14 @@ import {
 export const SCHEMA_VERSION = 1
 
 /** Expose the stock root so callers can distinguish an untouched default from a user-selected directory. */
-export function getDefaultWorkspaceDir(homeDir: string): string {
-  const separator = homeDir.includes('\\') ? '\\' : '/'
-  const trimmedHomeDir = homeDir.replace(/[\\/]+$/, '')
-  return [trimmedHomeDir, 'orca', 'workspaces'].join(separator)
+export function getDefaultWorkspaceDir(orcaFolder: string): string {
+  const separator = orcaFolder.includes('\\') ? '\\' : '/'
+  return [orcaFolder.replace(/[\\/]+$/, ''), 'workspaces'].join(separator)
 }
 
-export function getDefaultSettings(homedir: string): GlobalSettings {
+export function getDefaultSettings(orcaFolder: string): GlobalSettings {
   return buildDefaultSettings({
-    workspaceDir: getDefaultWorkspaceDir(homedir),
+    workspaceDir: getDefaultWorkspaceDir(orcaFolder),
     appFontFamily: DEFAULT_APP_FONT_FAMILY,
     editorAutoSaveDelayMs: DEFAULT_EDITOR_AUTO_SAVE_DELAY_MS,
     primarySelectionMiddleClickPaste: getDefaultPrimarySelectionMiddleClickPaste(),
@@ -85,7 +84,7 @@ export function getDefaultVoiceSettings(): VoiceSettings {
   }
 }
 
-export function getDefaultPersistedState(homedir: string): PersistedState {
+export function getDefaultPersistedState(orcaFolder: string): PersistedState {
   return {
     schemaVersion: SCHEMA_VERSION,
     repos: [],
@@ -99,7 +98,7 @@ export function getDefaultPersistedState(homedir: string): PersistedState {
     worktreeMeta: {},
     worktreeLineageById: {},
     workspaceLineageByChildKey: {},
-    settings: getDefaultSettings(homedir),
+    settings: getDefaultSettings(orcaFolder),
     ui: getDefaultUIState(),
     githubCache: { pr: {}, issue: {} },
     workspaceSession: getDefaultWorkspaceSession(),

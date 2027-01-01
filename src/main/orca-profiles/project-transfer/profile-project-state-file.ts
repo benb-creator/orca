@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import {
   getDefaultPersistedState,
   getDefaultWorkspaceSession
@@ -36,6 +35,7 @@ import {
 import { parseProfileStateRoot } from '../../persistence/profile-state/documents/profile-state-document-validation'
 import { assertProfileStateCanInitialize } from '../../persistence/profile-state/recovery/profile-state-recovery-required'
 import { hasProfileStateDatabaseFiles } from '../../persistence/profile-state/database/profile-state-storage-classification'
+import { orcaFolder } from '../../containers/orca-folder'
 import { ensureProfileStateAuthorityMarker } from '../../persistence/profile-state/database/profile-state-authority-marker'
 
 export type ReadProfileStateResult = {
@@ -122,7 +122,7 @@ function parseProfileState(rawJson: string | undefined): PersistedState {
 }
 
 export function normalizeProfileProjectState(parsed: Partial<PersistedState>): PersistedState {
-  const defaults = getDefaultPersistedState(homedir())
+  const defaults = getDefaultPersistedState(orcaFolder())
   const {
     uiLanguagePortugueseMigrationApplied: _migrationApplied,
     nestedWorkerMaxDepthDefaultedToFour: _depthMigrated,

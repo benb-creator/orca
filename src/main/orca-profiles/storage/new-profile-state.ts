@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs'
 import { access } from 'node:fs/promises'
-import { homedir } from 'node:os'
 import { getDefaultPersistedState } from '#shared/orca-profiles/constants'
 import type { PersistedState } from '#shared/orca-profiles/persisted-state-types'
 import type { GlobalSettings } from '#shared/settings/global-settings-types'
@@ -15,6 +14,7 @@ import { ProfileLoadFindings } from '../../persistence/loading-store/profile-loa
 import { acquireProfileStateRuntimeAdmission } from '../../persistence/profile-state/access/profile-state-access'
 import { isSqliteAvailable } from '../../sqlite/sync-database'
 import { migrateProfileStateToSqlite } from '../../persistence/profile-state/startup/profile-state-migration'
+import { orcaFolder } from '../../containers/orca-folder'
 import {
   getOrcaProfileDataFile,
   getOrcaProfileStateDatabaseFile,
@@ -46,7 +46,7 @@ export async function initializeNewOrcaProfileState(
     if (existsSync(dataFile) || existsSync(databaseFile)) {
       return
     }
-    const defaults = getDefaultPersistedState(homedir())
+    const defaults = getDefaultPersistedState(orcaFolder())
     const cohorts = new LoadedCohortMigrationOperations({ load: new ProfileLoadFindings() })
     // Inherited consent belongs to an install that already existed, so its milestone cohort is not fresh.
     const initial = cohorts.migrateCohortSeeds(

@@ -36,6 +36,7 @@ import {
   stripOpaqueActionMapAdditions
 } from '#shared/settings/desktop-settings-value-checks'
 import type { CommitMessageAiSettings } from '#shared/source-control/ai/generation/commit-message-ai-types'
+import { orcaFolder } from '../../../containers/orca-folder'
 import type { SourceControlAiSettings } from '#shared/source-control/ai/settings/source-control-ai-settings-types'
 
 export type PreparedLoadedTerminalSettings = {
@@ -73,7 +74,7 @@ export function prepareLoadedTerminalSettings(
   markNeedsSave: () => void
 ): PreparedLoadedTerminalSettings {
   const homeDir = homedir()
-  const defaults = getDefaultPersistedState(homeDir)
+  const defaults = getDefaultPersistedState(orcaFolder())
   const migratedExternalVisibility = migrateExternalWorktreeVisibilityDefaults(
     Array.isArray(parsed.repos) ? parsed.repos : [],
     parsed.settings?.worktreeVisibilityDefaults

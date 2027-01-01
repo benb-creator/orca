@@ -53,9 +53,9 @@ export type DetachedNativeSettingsProjection = NativeSettingsProjection & {
 
 /** Store-free shell defaults used by main when the backend utility process owns the Store. */
 export function createDetachedNativeSettingsProjection(
-  homeDir: string
+  folder: string
 ): DetachedNativeSettingsProjection {
-  let settings: Readonly<GlobalSettings> = getDefaultSettings(homeDir)
+  let settings: Readonly<GlobalSettings> = getDefaultSettings(folder)
   let ui = getDefaultUIState()
   let coreWriteHandler: ((request: CoreWriteRequest) => Promise<void>) | null = null
   const settingsListeners = new Set<

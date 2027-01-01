@@ -15,6 +15,7 @@ import { BackendSupervisor } from '../backend-desktop/backend-supervisor'
 import { installBackendAwayStatus } from '../backend-desktop/backend-away-status'
 import { initializeBrowserClientHostId } from '../browser/client-hosts/lifecycle/browser-client-host-id'
 import { setBrowserNetworkProxySettingsResolver } from '../browser/sessions/proxy/browser-session-proxy'
+import { orcaFolder } from '../containers/orca-folder'
 import { createDetachedNativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import { installMainThreadHangWatchdog } from '../hang-watchdog/main-thread-hang-watchdog'
 import { preservePreviousHangDetection } from '../hang-watchdog/previous-hang-detection'
@@ -114,7 +115,7 @@ export async function initializeBackendOwnedMainProcessReady(
     return
   }
   let stopHttp1Sync: (() => void) | undefined
-  const nativeSettings = createDetachedNativeSettingsProjection(app.getPath('home'))
+  const nativeSettings = createDetachedNativeSettingsProjection(orcaFolder())
   state.nativeSettings = nativeSettings
   state.initialProxyApplicationReady = applyElectronProxySettings(
     nativeSettings.getSettings()

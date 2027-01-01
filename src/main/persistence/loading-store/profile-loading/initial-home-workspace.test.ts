@@ -42,6 +42,7 @@ import { createInitialHomeProject } from './initial-home-workspace'
 const home = mkdtempSync(join(tmpdir(), 'orca-home-anchor-'))
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   swap.beforeCreating = undefined
   swap.afterCreating = undefined
   swap.afterInspecting = undefined
@@ -51,6 +52,7 @@ afterEach(() => {
 it('never adopts an existing Home when the parent is restored before the first inspection', async () => {
   mkdirSync(home, { recursive: true })
   installFakeAppEnvironment({ getPath: () => home })
+  vi.stubEnv('ORCA_FOLDER', join(home, 'orca'))
   const projects = join(home, 'orca', 'projects')
   const leaf = join(projects, 'Home')
   mkdirSync(leaf, { recursive: true })

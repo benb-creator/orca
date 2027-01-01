@@ -118,7 +118,7 @@ export function mergeSettings(
   updates: Partial<GlobalSettings>,
   options: { preserveAutoRenameBranchFromWorkUpdate?: boolean } = {}
 ): GlobalSettings {
-  const defaults = getDefaultSettings('~')
+  const defaults = getDefaultSettings('~/orca')
   const merged = {
     ...base,
     ...updates,

@@ -1,5 +1,4 @@
 import type { OnboardingAgentSurfaceCohort } from '#shared/telemetry/telemetry-settings-types'
-import { homedir } from 'node:os'
 import { normalizeProxyUrl } from '#shared/network/network-proxy'
 import { normalizeKagiSessionLink } from '#shared/browser/navigation/browser-url'
 import type { PersistedState } from '#shared/orca-profiles/persisted-state-types'
@@ -36,6 +35,7 @@ import { prepareLoadedTerminalSettings } from './prepare-loaded-terminal-setting
 import { prepareLoadedProfileSettings } from './prepare-loaded-profile-settings'
 import { normalizeLoadedProfileState } from './normalize-loaded-profile-state'
 import { keepBotWorkspacesCleanupOffForExistingProfiles } from './bot-workspaces-cleanup-cohort'
+import { orcaFolder } from '../../../containers/orca-folder'
 import {
   isActualPlainObject,
   isReservedPrototypeKey
@@ -214,7 +214,7 @@ export class LoadedStateParsingOperations {
     }
 
     if (result === null) {
-      result = this.cohorts.migrateCohortSeeds(getDefaultPersistedState(homedir()), false)
+      result = this.cohorts.migrateCohortSeeds(getDefaultPersistedState(orcaFolder()), false)
     }
 
     const workspaceSession = pruneWorkspaceSessionBrowserHistory(

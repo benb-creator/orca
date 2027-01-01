@@ -1,7 +1,6 @@
 import { agentHookMasterPatch } from '#shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { parseAgentHookAdmission } from '#shared/agent-hook-listener/configuration/agent-hook-consent'
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { NEW_PROFILE_CHAT_UI_LAUNCH_TIP_AUDIENCE } from '#shared/feature-education/chat-ui-launch-tip-audience'
 import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import { getDefaultPersistedState } from '#shared/orca-profiles/constants'
@@ -32,6 +31,7 @@ import {
   TELEMETRY_ONLY_PROFILE_COHORT_SEEDS
 } from '../../loading-store/profile-loading/new-profile-cohort-seeds'
 import { isPlainRecord } from '#shared/validation/plain-record'
+import { orcaFolder } from '../../../containers/orca-folder'
 import { sanitizeStringRecord } from '#shared/settings/desktop-settings-value-checks'
 
 export type ProfileStateOfflineLocation = {
@@ -134,7 +134,7 @@ export function updateAgentHookSettingsInProfileState(
       revision === 0
         ? storedDomains.length === 0
         : storedDomains.length === 1 && isTelemetryOnlyProfile({ settings: persistedSettings })
-    const defaults = getDefaultPersistedState(homedir())
+    const defaults = getDefaultPersistedState(orcaFolder())
     const {
       uiLanguagePortugueseMigrationApplied: _migrationApplied,
       nestedWorkerMaxDepthDefaultedToFour: _depthMigrated,
@@ -271,7 +271,7 @@ function assertAcceptedLegacyJson(
 function readAgentHookSettingsFromJson(dataFile: string): AgentHookSettings {
   const settings = existsSync(dataFile)
     ? parseProfileStateRoot(readFileSync(dataFile, 'utf8')).settings
-    : getDefaultPersistedState(homedir()).settings
+    : getDefaultPersistedState(orcaFolder()).settings
   return readAgentHookSettingsFromSettingsValue(settings)
 }
 

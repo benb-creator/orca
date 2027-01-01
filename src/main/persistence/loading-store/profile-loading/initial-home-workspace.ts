@@ -2,6 +2,8 @@ import { lstat, mkdir, mkdtemp, readdir, rmdir } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import type { Repo } from '#shared/repository/repo-types'
+import { runsInContainer } from '../../../containers/container-only'
+import { orcaFolder } from '../../../containers/orca-folder'
 import { defaultProjectsDirectory } from '../../../runtime/repositories/default-create-project-parent'
 import { createLocalProjectRecord } from '../../../workspaces/catalog/local-project-record'
 import { hasErrorCode, isFileMissing } from '#shared/errors/errno-code'
@@ -61,12 +63,8 @@ async function assertUntouched(reservation: HomeReservation): Promise<string> {
 }
 
 async function createHomeFolder(): Promise<HomeReservation> {
-  const home = getAppEnvironment().getPath('home')
-  if (!isAbsolute(home)) {
-    throw new Error('Expected an absolute home directory')
-  }
   try {
-    const projects = defaultProjectsDirectory(home)
+    const projects = defaultProjectsDirectory()
     const parents: DirectoryIdentity[] = []
     for (const parent of [dirname(projects), projects]) {
       const created = await createDirectory(parent)
@@ -84,8 +82,10 @@ async function createHomeFolder(): Promise<HomeReservation> {
     await assertUntouched(reservation)
     return reservation
   } catch (error) {
-    console.warn('[startup] Default projects directory unavailable, trying ~/Orca Home:', error)
-    const reservation: HomeReservation = [await reserveWorkspaceFolder(home, 'Orca Home')]
+    console.warn('[startup] Default projects directory unavailable, trying beside it:', error)
+    // In a container only the home folder is sure to last.
+    const beside = runsInContainer() ? getAppEnvironment().getPath('home') : orcaFolder()
+    const reservation: HomeReservation = [await reserveWorkspaceFolder(beside, 'Orca Home')]
     await assertUntouched(reservation)
     return reservation
   }
