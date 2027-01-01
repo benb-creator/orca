@@ -1,4 +1,5 @@
 import { isWindowsProcessStartTimeAvailable } from '../../windows/windows-process-table'
+import { runsInContainer } from '../../containers/container-only'
 import type { RuntimeKey } from '../construction/runtime-key'
 import * as host from '../host-runtime-capabilities'
 import {
@@ -47,6 +48,7 @@ import {
 } from '../../../shared/remote-runtime/protocol/account-runtime-capabilities'
 import { hostAccountSignInRunsOn } from '../agent-session/environment/host-account-sign-in-flows'
 import { RUNTIME_CAPABILITIES } from '../../../shared/remote-runtime/protocol/protocol-version'
+import { MANAGED_RUNTIME_INSTALL_RUNTIME_CAPABILITY } from '../../../shared/agent-launch/installation/managed-runtime-install'
 
 import {
   MANAGED_SERVER_MOBILE_RUNTIME_CAPABILITY,
@@ -191,6 +193,8 @@ export class AdvertisedRuntimeCapabilities {
     ) {
       capabilities = RUNTIME_CAPABILITIES.filter(
         (capability) =>
+          // Agents run only in containers, so a real machine offers no download of them.
+          (capability !== MANAGED_RUNTIME_INSTALL_RUNTIME_CAPABILITY || runsInContainer()) &&
           // The browser engine (an orcad's sidecar app may be older) holds the profiles these clear.
           (capability !== BROWSER_GOOGLE_COOKIE_CLEAR_CAPABILITY || supportsGoogleCookieClear) &&
           (capability !== BROWSER_PROFILE_COOKIE_CLEAR_CAPABILITY || supportsProfileCookieClear) &&

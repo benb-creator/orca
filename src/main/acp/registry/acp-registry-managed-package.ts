@@ -3,6 +3,7 @@
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
+import { assertRunsInContainer } from '../../containers/container-only'
 
 const INSTALL_COMPLETE_MARKER = '.orca-install-complete.json'
 
@@ -150,6 +151,7 @@ export async function installManagedAcpRegistryPackage(input: {
   signal?: AbortSignal
   platform?: NodeJS.Platform
 }): Promise<{ executable: string; binDir: string }> {
+  assertRunsInContainer()
   const platform = input.platform ?? process.platform
   const parsed =
     input.distribution === 'npx'

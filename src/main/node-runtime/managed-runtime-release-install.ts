@@ -12,6 +12,7 @@ import type {
   ManagedRuntimeInstallFailure,
   ManagedRuntimeOperation
 } from '#shared/agent-launch/installation/managed-runtime-install'
+import { assertRunsInContainer } from '../containers/container-only'
 import { connectionFailure } from '../network/connection-failure'
 import { isRetryableDownloadError, type HttpStatusError } from '../network/transient-download-error'
 import { findInErrorChain } from '../provider-process/provider-error-chain'
@@ -69,6 +70,7 @@ async function pathExists(path: string): Promise<boolean> {
 }
 
 export async function installRuntimeRelease(input: RuntimeReleaseInstall): Promise<void> {
+  assertRunsInContainer()
   const { agent, root, pin, signal, publish } = input
   const { label } = input.runtime
   const folder = join(root, pin.version)
