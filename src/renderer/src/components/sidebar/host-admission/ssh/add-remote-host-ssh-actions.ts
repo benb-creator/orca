@@ -6,6 +6,7 @@ import {
   getEditingTargetFromSshConfigHost,
   getSshTargetDraftConnectionFields,
   getSshTargetDraftIdentityFile,
+  getSshTargetDraftSharedFolders,
   hasAdvancedConnectionValues,
   type EditingTarget
 } from '../../../ssh-host-form/ssh-target-draft'
@@ -80,6 +81,9 @@ export async function saveNewSshHostFromForm<T extends SshTargetIdentity>({
   const identityFile = getSshTargetDraftIdentityFile(form)
   const proxyCommand = form.proxyCommand.trim() || undefined
   const jumpHost = form.jumpHost.trim() || undefined
+  const container = form.container.trim() || undefined
+  const folder = form.folder.trim() || undefined
+  const sharedFolders = getSshTargetDraftSharedFolders(form)
   const systemSshConnectionReuse = form.systemSshConnectionReuse ? undefined : false
   const systemSshProxyConnectionReuse = form.systemSshProxyConnectionReuse ? true : undefined
   const hostChangedFromConfig =
@@ -95,6 +99,9 @@ export async function saveNewSshHostFromForm<T extends SshTargetIdentity>({
     ...(identityFile ? { identityFile } : {}),
     ...(proxyCommand ? { proxyCommand } : {}),
     ...(jumpHost ? { jumpHost } : {}),
+    ...(container ? { container } : {}),
+    ...(folder ? { folder } : {}),
+    ...(sharedFolders ? { sharedFolders } : {}),
     ...(systemSshConnectionReuse === false ? { systemSshConnectionReuse } : {}),
     ...(systemSshProxyConnectionReuse ? { systemSshProxyConnectionReuse } : {}),
     // Send true/false explicitly because older servers interpret absence as disabled.

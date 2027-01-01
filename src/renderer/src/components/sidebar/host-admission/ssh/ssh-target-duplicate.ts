@@ -4,13 +4,17 @@ import type { SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
 
 export type SshTargetIdentity = Pick<
   SshTarget,
-  'configHost' | 'label' | 'host' | 'port' | 'username' | 'source'
+  'configHost' | 'label' | 'host' | 'port' | 'username' | 'source' | 'container'
 >
 
 export function isDuplicateSshTarget(
-  existingTargets: readonly SshTargetIdentity[],
-  candidate: Pick<SshTarget, 'configHost' | 'host' | 'port' | 'username'>
+  targets: readonly SshTargetIdentity[],
+  candidate: Pick<SshTarget, 'configHost' | 'host' | 'port' | 'username' | 'container'>
 ): boolean {
+  // One machine can be there once per container that Orca works in.
+  const existingTargets = targets.filter(
+    (target) => (target.container ?? '') === (candidate.container ?? '')
+  )
   // Hosts and aliases compare case-insensitively, like the config picker’s ownership check.
   const host = normalizeSshConfigAlias(candidate.host)
   const alias = normalizeSshConfigAlias(candidate.configHost)
