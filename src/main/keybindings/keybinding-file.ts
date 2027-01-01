@@ -20,6 +20,8 @@ import type {
   KeybindingFileSnapshot,
   KeybindingOverrides
 } from '../../shared/keybindings/types'
+import { runsInContainer } from '../containers/container-only'
+import { orcaUserDir } from '../containers/orca-folder'
 import { inactiveFloatingWorkspaceActionIds } from '../../shared/settings/floating-workspace-cohort'
 import {
   createEmptyDocument,
@@ -35,7 +37,7 @@ import {
 } from './keybinding-file-parser'
 
 export function getUserKeybindingsPath(homePath: string): string {
-  return join(homePath, '.orca', 'keybindings.json')
+  return join(runsInContainer() ? join(homePath, '.orca') : orcaUserDir(), 'keybindings.json')
 }
 
 export type KeybindingReadOptions = {

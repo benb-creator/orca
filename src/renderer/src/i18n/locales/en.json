@@ -12011,7 +12011,7 @@
           "05f5c5ab50": "Agent needs input"
         },
         "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "Local runtime keys are stored in ~/.orca using Electron encrypted storage when available.",
+          "d246b2bdb3": "Local runtime keys are stored in your Orca folder using Electron encrypted storage when available.",
           "c3380e4ca5": "sk-...",
           "2f797018f0": "API key configured",
           "07ed3e512e": "Audio is sent to OpenAI only when an OpenAI speech model is selected.",
@@ -31183,6 +31183,15 @@
       "publicationKeepFiles": "Keep the original directory and all recovery files."
     }
   },
+  "orcaFolder": {
+    "title": "Choose a folder for Orca",
+    "detail": "Your projects, worktrees, downloads and the data of Orca go there; your home folder gets only a small settings file.",
+    "choose": "Choose folder…",
+    "quit": "Quit",
+    "missing": "Orca cannot find its folder {{folder}}.",
+    "holdsHome": "{{folder}} holds your home folder. Choose or create a folder just for Orca.",
+    "failed": "Orca cannot use {{folder}}: {{detail}}"
+  },
   "startupFailure": {
     "title": "Orca could not start",
     "finishFailed": "Orca could not finish starting: {{detail}}"
@@ -37559,6 +37568,12 @@
   "hosts": {
     "container": {
       "detail": "Docker container",
+      "folder": "Folder on the machine",
+      "folderExample": "/srv/orca",
+      "folderHelp": "Your projects and worktrees on this machine go here. If empty, Orca asks when it connects.",
+      "folderTitle": "Choose a folder for Orca",
+      "folderQuestion": "Your projects and worktrees on {{machine}} go there.",
+      "folderLabel": "Full path of the folder",
       "sharedFolders": "Shared folders",
       "sharedFoldersExample": "~/projects, /srv/data",
       "sharedFoldersHelp": "Folders of this machine that its container can use, separated by commas. ~/orca is always shared. A change restarts the container at the next connection."

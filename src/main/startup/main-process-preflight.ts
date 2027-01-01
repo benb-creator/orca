@@ -97,6 +97,8 @@ import {
   handleMainProcessPreflightFailure
 } from './main-process-preflight-failure'
 import { ensureWindowsAppDataPath } from './windows-startup/windows-app-data-path'
+import { askForOrcaFolder, useOrcaFolder } from './profile-startup/orca-folder-startup'
+import { isBackgroundLaunch } from '../window/activation/foreground-activation-policy'
 
 export type MainProcessPreflightOptions = {
   focusExistingWindow: (request: DesktopActivationRequest) => void
@@ -119,6 +121,7 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   const isDev = !app.isPackaged
   // Resolve Windows appData before recovery/instance-lock steps can read userData.
   ensureWindowsAppDataPath(app)
+  const hasOrcaFolder = useOrcaFolder()
   if (exitIfMacUpdateRestartInProgress()) {
     return false
   }
@@ -143,6 +146,16 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   if (app.isPackaged && !state.isServeMode && !hasUsableLinuxDisplay()) {
     process.stderr.write(`${missingLinuxDisplayMessage(false)}\n`)
     app.exit(1)
+  }
+  if (!hasOrcaFolder) {
+    if (state.isServeMode || isBackgroundLaunch()) {
+      throw new Error('Orca has no folder yet. Open Orca once and choose one.')
+    }
+    void askForOrcaFolder().catch((error) => {
+      console.error('[startup] Could not ask for the folder:', error)
+      app.exit(1)
+    })
+    return false
   }
   if (state.isServeMode) {
     reserveServeStdoutForReadiness()

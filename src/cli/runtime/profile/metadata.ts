@@ -2,6 +2,11 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { readFileSync, statSync } from 'node:fs'
 import {
+  orcaAppDataPath,
+  orcaSettingsDirectory,
+  readOrcaFolder
+} from '#shared/app-lifecycle/orca-folder'
+import {
   findTransport,
   getRuntimeMetadataPath,
   type RuntimeMetadata
@@ -86,6 +91,11 @@ export function getPlatformUserDataPath(
   platform: NodeJS.Platform = process.platform,
   homeDir = homedir()
 ): string {
+  // Like the app: everything lies in the folder the user picked.
+  const folder = readOrcaFolder(orcaSettingsDirectory(platform, homeDir))
+  if (folder) {
+    return orcaAppDataPath(folder)
+  }
   if (platform === 'darwin') {
     return join(homeDir, 'Library', 'Application Support', 'orca')
   }
