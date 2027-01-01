@@ -98,8 +98,6 @@ export type NativeChatStructuredComposerTransport = {
   sessionId: string
   attachmentStagingScope?: string
   keepDraftUntilAccepted?: boolean
-  /** A refused send was called off by the user, so it is no error. */
-  userCallsOffSend?: boolean
   /** Owning runtime for that report; null is the local runtime. */
   runtimeEnvironmentId: string | null
   /** The host has not confirmed this chat: session uploads wait for publication. */

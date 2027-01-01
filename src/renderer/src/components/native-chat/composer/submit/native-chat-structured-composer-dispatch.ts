@@ -153,7 +153,7 @@ export async function dispatchNativeChatStructuredComposerText(
   return {
     accepted: accepted !== false,
     error:
-      accepted === false && !transport.userCallsOffSend
+      accepted === false
         ? (transport.sendBlockedReason ??
           (requiresSession ? transport.sessionPendingNotice : undefined) ??
           translate(

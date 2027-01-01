@@ -16,6 +16,7 @@ import { translate } from '@/i18n/i18n'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { agentSessionWriteNoticeText } from '@/lib/agent-session/failure-text/agent-session-write-notice-text'
 import type { NativeChatDeliveryNotice } from '../../../messages/rows/NativeChatMessageRow'
+import { isWaitingForClaudeSession } from '../../../take-over/claude-session-idle-wait'
 import { nativeChatUploadDeliveryNoticeView } from '../../../attachments/uploads/native-chat-upload-refusal-copy'
 import {
   dismissStructuredAgentSessionPendingSend,
@@ -33,6 +34,8 @@ const NO_COMMANDS: ReadonlySet<string> = new Set()
 /** Uploading or upload-failed delivery notice shared by structured chats and remote bot groups. */
 export function nativeChatUploadDeliveryNotice(args: {
   uploadState: 'uploading' | 'failed' | undefined
+  /** It waits for the Claude Code outside of Orca, not for an upload. */
+  waitsForClaude?: boolean
   stalled?: boolean
   uploadFailureReason?: StructuredAgentSessionUploadFailureReason
   targetAgent?: AgentType
@@ -44,10 +47,15 @@ export function nativeChatUploadDeliveryNotice(args: {
       sending: true,
       ...(args.targetAgent ? { targetAgent: args.targetAgent } : {}),
       waiting: true,
-      text: translate(
-        'components.native-chat.composer.waitingForUpload',
-        'Waiting for upload to finish…'
-      ),
+      text: args.waitsForClaude
+        ? translate(
+            'components.native-chat.takeOver.waiting',
+            'Is sent as soon as Claude Code is idle'
+          )
+        : translate(
+            'components.native-chat.composer.waitingForUpload',
+            'Waiting for upload to finish…'
+          ),
       onDismiss: args.onDismiss
     }
   }
@@ -86,6 +94,7 @@ export function structuredAgentSessionDeliveryNotices(args: {
       const targetAgent = entry.targetSelection?.agent
       const uploadNotice = nativeChatUploadDeliveryNotice({
         uploadState: entry.uploadState,
+        waitsForClaude: isWaitingForClaudeSession(entry.sessionId),
         stalled: entry.uploadFailureReason === 'stalled',
         uploadFailureReason: entry.uploadFailureReason,
         ...(targetAgent ? { targetAgent } : {}),

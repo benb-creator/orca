@@ -26184,21 +26184,14 @@
         "checkCommand": "Den Befehl unter Einstellungen › Agenten prüfen"
       },
       "stopButtons": {
+        "menu": "Stoppen…",
         "chat": "Diesen Chat stoppen",
         "all": "Diesen Chat und seine Subagenten stoppen"
       },
       "takeOver": {
-        "runs": "Läuft in Claude Code außerhalb von Orca. Deine nächste Nachricht übernimmt die Sitzung.",
-        "ending": "Wird von Claude Code übernommen…",
-        "title": "Claude Code arbeitet noch",
-        "titleWaiting": "Claude Code wartet auf eine Antwort",
-        "titleBackground": "Claude Code arbeitet noch im Hintergrund",
-        "question": "Wenn du jetzt übernimmst, bricht die laufende Arbeit ab, mit ihren Subagenten und Befehlen im Hintergrund.",
-        "now": "Jetzt übernehmen",
-        "wait": "Warten, bis nichts mehr läuft",
-        "waiting": "Deine Nachricht wird gesendet, sobald Claude Code nichts mehr tut.",
-        "cancel": "Abbrechen",
-        "failed": "Claude Code hat sich nicht beendet.",
+        "runs": "Läuft in Claude Code außerhalb von Orca. Deine Nachricht wird gesendet, sobald es nichts mehr tut.",
+        "waitsForAnswer": "Claude Code außerhalb von Orca wartet auf eine Antwort. Deine Nachricht wird danach gesendet.",
+        "waiting": "Wird gesendet, sobald Claude Code nichts mehr tut",
         "keepsContainer": "Claude Code hält hier den Container am Laufen und wird deshalb nicht beendet. Du kannst als Kopie weitermachen.",
         "copy": "Als Kopie weitermachen"
       }
