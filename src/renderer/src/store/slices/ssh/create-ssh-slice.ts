@@ -19,11 +19,13 @@ import { createBoundedGenerationMap } from '../../../lib/bounded-generation-map'
 type SshCredentialRequest = {
   requestId: string
   targetId: string
-  kind: 'passphrase' | 'password' | 'keyboard-interactive' | 'folder'
+  kind: 'passphrase' | 'password' | 'keyboard-interactive' | 'folder' | 'container'
   detail: string
   /** RFC 4256 echo flag for keyboard-interactive prompts: when true the
    * server allows the typed response to be shown. */
   echo?: boolean
+  /** Answers to pick from. For a container, the last one is Orca's own. */
+  choices?: readonly string[]
 }
 
 export type SshSlice = {

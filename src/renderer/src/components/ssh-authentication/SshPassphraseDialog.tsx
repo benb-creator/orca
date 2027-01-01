@@ -3,6 +3,8 @@ import React, { useCallback, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
   Dialog,
   DialogContent,
@@ -41,7 +43,7 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
     setPrevRequestId(requestId)
     setAttempted(false)
     if (requestId) {
-      setValue('')
+      setValue(request?.choices?.[0] ?? '')
       setSubmitting(false)
     }
   }
@@ -123,6 +125,7 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
   const isPassword = request.kind === 'password'
   const isKeyboardInteractive = request.kind === 'keyboard-interactive'
   const isFolder = request.kind === 'folder'
+  const isContainer = request.kind === 'container'
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && void handleCancel()}>
@@ -136,22 +139,30 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
       >
         <DialogHeader>
           <DialogTitle className="text-sm">
-            {isFolder
-              ? t('hosts.container.folderTitle', 'Choose a folder for Orca')
-              : isKeyboardInteractive
-                ? t('auto.components.settings.SshPassphraseDialog.a21f9e74c0', 'SSH Verification')
-                : isPassword
-                  ? t('auto.components.settings.SshPassphraseDialog.106bd57f4a', 'SSH Password')
-                  : t(
-                      'auto.components.settings.SshPassphraseDialog.1f3dde805d',
-                      'SSH Key Passphrase'
-                    )}
+            {isContainer
+              ? t('hosts.container.question', 'Choose a container for Orca')
+              : isFolder
+                ? t('hosts.container.folderTitle', 'Choose a folder for Orca')
+                : isKeyboardInteractive
+                  ? t('auto.components.settings.SshPassphraseDialog.a21f9e74c0', 'SSH Verification')
+                  : isPassword
+                    ? t('auto.components.settings.SshPassphraseDialog.106bd57f4a', 'SSH Password')
+                    : t(
+                        'auto.components.settings.SshPassphraseDialog.1f3dde805d',
+                        'SSH Key Passphrase'
+                      )}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            {isFolder ? (
+            {isContainer ? (
+              t(
+                'hosts.container.questionHelp',
+                'Claude Code is already in a container on {{machine}}. Orca can work in there and show its sessions. It does not change or restart the container.',
+                { machine: request.detail }
+              )
+            ) : isFolder ? (
               t(
                 'hosts.container.folderQuestion',
-                'Your projects and worktrees on {{machine}} go there.',
+                'Your projects and worktrees go there. It is a folder on {{machine}}.',
                 { machine: request.detail }
               )
             ) : isKeyboardInteractive ? (
@@ -181,57 +192,66 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
             )}
           </DialogDescription>
         </DialogHeader>
-        <div>
-          <label
-            htmlFor="ssh-credential-input"
-            className="text-[11px] font-medium text-muted-foreground mb-1 block whitespace-pre-wrap break-words"
-          >
-            {isFolder
-              ? t('hosts.container.folderLabel', 'Full path of the folder')
-              : isKeyboardInteractive
-                ? request.detail
-                : isPassword
-                  ? t(
-                      'auto.components.settings.SshPassphraseDialog.cab3d5f5a5',
-                      'Password for {{value0}}',
-                      { value0: request.detail }
-                    )
-                  : t(
-                      'auto.components.settings.SshPassphraseDialog.8a349e3fac',
-                      'Passphrase for {{value0}}',
-                      { value0: request.detail }
-                    )}
-          </label>
-          <Input
-            id="ssh-credential-input"
-            ref={setInputRef}
-            type={(isFolder || isKeyboardInteractive) && request.echo ? 'text' : 'password'}
-            {...credentialError.props}
+        {isContainer ? (
+          <ContainerChoice
+            names={request.choices ?? []}
             value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                void handleSubmit()
-              }
-            }}
-            placeholder={
-              isFolder
-                ? t('hosts.container.folderExample', '/srv/orca')
-                : isKeyboardInteractive
-                  ? t('auto.components.settings.SshPassphraseDialog.456516603b', 'Enter response')
-                  : isPassword
-                    ? t('auto.components.settings.SshPassphraseDialog.abaa0dc653', 'Enter password')
-                    : t(
-                        'auto.components.settings.SshPassphraseDialog.c3ce71aad6',
-                        'Enter passphrase'
-                      )
-            }
-            className="h-8 text-sm"
             disabled={submitting}
+            onChange={setValue}
           />
-          {credentialError.hint}
-        </div>
+        ) : (
+          <div>
+            <label
+              htmlFor="ssh-credential-input"
+              className="text-[11px] font-medium text-muted-foreground mb-1 block whitespace-pre-wrap break-words"
+            >
+              {isFolder
+                ? t('hosts.container.folderLabel', 'Full path of the folder')
+                : isKeyboardInteractive
+                  ? request.detail
+                  : isPassword
+                    ? t(
+                        'auto.components.settings.SshPassphraseDialog.cab3d5f5a5',
+                        'Password for {{value0}}',
+                        { value0: request.detail }
+                      )
+                    : t(
+                        'auto.components.settings.SshPassphraseDialog.8a349e3fac',
+                        'Passphrase for {{value0}}',
+                        { value0: request.detail }
+                      )}
+            </label>
+            <Input
+              id="ssh-credential-input"
+              ref={setInputRef}
+              type={(isFolder || isKeyboardInteractive) && request.echo ? 'text' : 'password'}
+              {...credentialError.props}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void handleSubmit()
+                }
+              }}
+              placeholder={
+                isFolder
+                  ? t('hosts.container.folderExample', '/srv/orca')
+                  : isKeyboardInteractive
+                    ? t('auto.components.settings.SshPassphraseDialog.456516603b', 'Enter response')
+                    : isPassword
+                      ? t('auto.components.settings.SshPassphraseDialog.abaa0dc653', 'Enter password')
+                      : t(
+                          'auto.components.settings.SshPassphraseDialog.c3ce71aad6',
+                          'Enter passphrase'
+                        )
+              }
+              className="h-8 text-sm"
+              disabled={submitting}
+            />
+            {credentialError.hint}
+          </div>
+        )}
         <DialogFooter className="mt-1">
           <Button
             variant="outline"
@@ -242,7 +262,7 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
             {t('auto.components.settings.SshPassphraseDialog.d5a234456f', 'Cancel')}
           </Button>
           <Button size="sm" onClick={() => void handleSubmit()} disabled={submitting}>
-            {isFolder || isKeyboardInteractive
+            {isContainer || isFolder || isKeyboardInteractive
               ? t('auto.components.settings.SshPassphraseDialog.c624f64b86', 'Continue')
               : isPassword
                 ? t('auto.components.settings.SshPassphraseDialog.bec2c1318f', 'Connect')
@@ -251,5 +271,36 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** The last name is the container that Orca makes for itself. */
+function ContainerChoice({
+  names,
+  value,
+  disabled,
+  onChange
+}: {
+  names: readonly string[]
+  value: string
+  disabled: boolean
+  onChange: (name: string) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <RadioGroup value={value} disabled={disabled} onValueChange={onChange}>
+      {names.map((name, index) => (
+        <div key={name} className="flex min-w-0 items-center gap-2">
+          <RadioGroupItem id={`ssh-container-${index}`} value={name} />
+          <Label htmlFor={`ssh-container-${index}`} variant="control" className="min-w-0 break-all">
+            {index === names.length - 1
+              ? t('hosts.container.ownChoice', 'Orca’s own container')
+              : t('hosts.container.existingChoice', '{{name}}, with its Claude Code sessions', {
+                  name
+                })}
+          </Label>
+        </div>
+      ))}
+    </RadioGroup>
   )
 }

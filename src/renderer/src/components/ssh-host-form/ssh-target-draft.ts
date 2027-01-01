@@ -14,6 +14,7 @@ export type EditingTarget = {
   gssapiAuthentication: boolean
   proxyCommand: string
   jumpHost: string
+  container: string
   folder: string
   /** Comma-separated, as typed. */
   sharedFolders: string
@@ -33,6 +34,7 @@ export const EMPTY_FORM: EditingTarget = {
   gssapiAuthentication: false,
   proxyCommand: '',
   jumpHost: '',
+  container: '',
   folder: '',
   sharedFolders: '',
   systemSshConnectionReuse: true,
@@ -54,6 +56,7 @@ export function getEditingTargetForSshTarget(target: SshTarget): EditingTarget {
     gssapiAuthentication: target.gssapiAuthentication === true,
     proxyCommand: target.proxyCommand ?? '',
     jumpHost: target.jumpHost ?? '',
+    container: target.container ?? '',
     folder: target.folder ?? '',
     sharedFolders: target.sharedFolders?.join(', ') ?? '',
     systemSshConnectionReuse: target.systemSshConnectionReuse !== false,
@@ -207,6 +210,7 @@ export function hasAdvancedConnectionValues(form: EditingTarget): boolean {
 export function isSshTargetFormDirty(current: EditingTarget, baseline: EditingTarget): boolean {
   return (
     current.label !== baseline.label ||
+    current.container !== baseline.container ||
     current.folder !== baseline.folder ||
     current.sharedFolders !== baseline.sharedFolders ||
     current.allowRemoteCliControl !== baseline.allowRemoteCliControl ||

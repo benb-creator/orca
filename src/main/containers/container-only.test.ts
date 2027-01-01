@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { guardedCommand, guardedProgram, refuseAgentPrograms } from './agent-program-refusal'
-import { sharedFolderPath } from './container-setup'
+import { sharedFolderPath } from './picked-folder'
 import type * as NodeFs from 'node:fs'
 
 describe('only in containers', () => {

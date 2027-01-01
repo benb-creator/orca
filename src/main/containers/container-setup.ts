@@ -1,7 +1,11 @@
 import type { SshContainerSetupPhase, SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
 import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { CONTAINER_DOCKERFILE, CONTAINER_IMAGE_TAG } from './container-image'
-import type { ContainerMachine, MachineResult } from './container-machine'
+import { lastLines, type ContainerMachine, type MachineResult } from './container-machine'
+import { ownContainerName } from './container-only'
+import { enterContainer, findClaudeContainers } from './existing-container'
+import { orcaFolder } from './orca-folder'
+import { pickedFolder, sharedFolderPath } from './picked-folder'
 import {
   CONTAINER_SCRIPT,
   LINUX_DOCKER_SCRIPT,
@@ -19,21 +23,24 @@ export type ContainerSetupHooks = {
   onPhase: (phase: SshContainerSetupPhase) => void
   /** The password of the user for sudo; null when the user closes the question. */
   askSudoPassword: (machineName: string) => Promise<string | null>
-  /** Where Orca may keep projects and worktrees on the machine; null when the user closes the question. */
-  askFolder: (machineName: string) => Promise<string | null>
+  /** Where Orca may keep projects and worktrees; null when the user closes the question. */
+  askFolder: (place: string, suggested: string) => Promise<string | null>
+  /** Which container to work in, the last one is Orca's own; null when the user closes the question. */
+  askContainer: (machineName: string, names: string[]) => Promise<string | null>
 }
 
 export type ReadyContainer = {
-  /** The folder of the machine that the user picked. */
+  container: NonNullable<SshTarget['containerInUse']>
+  /** The folder that the user picked. */
   folder: string
-  /** The account in the container, with the same id as the user on the machine. */
+  /** The account in the container. */
   user: string
   hostKey: string
   /** Run on the machine, its stdin and stdout are one SSH connection to the container. */
   pipeCommand: string
 }
 
-type MachineFacts = {
+export type MachineFacts = {
   os: string
   user: string
   uid: string
@@ -48,21 +55,64 @@ type MachineFacts = {
   root: 'self' | 'free' | 'password' | 'none'
 }
 
-/** Installs Docker where it is missing, then creates or starts the container for this user. */
+/**
+ * Installs Docker where it is missing, then goes into the container the user picked. That is one
+ * with Claude Code that is there already, or Orca's own.
+ */
 export async function setUpContainer(
   machine: ContainerMachine,
-  target: Pick<SshTarget, 'folder' | 'sharedFolders'>,
+  target: SshTarget,
   publicKey: string,
   hooks: ContainerSetupHooks
 ): Promise<ReadyContainer> {
   const facts = await ensureDocker(machine, hooks)
-  const folder = await pickedFolder(target.folder, facts, hooks)
+  const own = ownContainerName(facts.user)
+  const saved = target.container?.trim()
+  const picked = saved || (await askedContainer(machine, target, facts, own, hooks))
+  return picked === own
+    ? setUpOwnContainer(machine, target, facts, own, publicKey, hooks)
+    : enterContainer(machine, facts, picked, saved ? target.folder : undefined, publicKey, hooks)
+}
+
+async function askedContainer(
+  machine: ContainerMachine,
+  target: SshTarget,
+  facts: MachineFacts,
+  own: string,
+  hooks: ContainerSetupHooks
+): Promise<string> {
+  // Orca makes the machines it owns itself, so nobody works there yet.
+  const found = target.owner ? [] : await findClaudeContainers(machine, facts)
+  if (found.length === 0) {
+    return own
+  }
+  const picked = await hooks.askContainer(facts.machine, [...found, own])
+  if (!picked) {
+    throw new Error(`Orca needs to know which container to use on ${facts.machine}.`)
+  }
+  return picked
+}
+
+/** Creates or starts the container for this user. */
+async function setUpOwnContainer(
+  machine: ContainerMachine,
+  target: SshTarget,
+  facts: MachineFacts,
+  container: string,
+  publicKey: string,
+  hooks: ContainerSetupHooks
+): Promise<ReadyContainer> {
+  const folder = await pickedFolder(
+    target.isThisComputer ? orcaFolder() : target.folder,
+    facts.machine,
+    facts.home,
+    hooks
+  )
   hooks.onPhase('creating-container')
   // Coding agents refuse to work as root, and files of an ordinary user stay usable on the machine.
   const isRoot = facts.uid === '0'
   const user = isRoot ? 'orca' : facts.user
   const home = isRoot ? '/home/orca' : facts.home
-  const container = `orca-${facts.user.replaceAll(/[^A-Za-z0-9_.-]/g, '-')}`
   // Never the whole folder: on this computer it also holds the app's data, with its logins.
   const ownFolders = [`${folder}/projects`, `${folder}/workspaces`]
   const folders = [
@@ -100,24 +150,14 @@ export async function setUpContainer(
     )
   }
   return {
+    // By name, because its home folder outlives it.
+    container: { name: container, id: container },
     folder,
     user: values.user,
     // Type and key only; the comment names the container.
     hostKey: values.hostKey.split(' ').slice(0, 2).join(' '),
     pipeCommand: containerPipeCommand(container, facts.needsGroup)
   }
-}
-
-async function pickedFolder(
-  saved: string | undefined,
-  facts: MachineFacts,
-  hooks: ContainerSetupHooks
-): Promise<string> {
-  const folder = saved?.trim() || (await hooks.askFolder(facts.machine))?.trim()
-  if (!folder) {
-    throw new Error(`Orca needs a folder on ${facts.machine} for your projects and worktrees.`)
-  }
-  return sharedFolderPath(folder, facts.home)
 }
 
 async function ensureDocker(
@@ -189,27 +229,7 @@ async function runAsRoot(
   throw new Error(`Docker was not installed on ${facts.machine}: sudo needs the right password.`)
 }
 
-/** An absolute path. Refuses folders that would let the container change the machine's own setup. */
-export function sharedFolderPath(folder: string, home: string): string {
-  const expanded = folder.trim().replace(/^~(?=\/|$)/, home)
-  const path = expanded.length > 1 ? expanded.replace(/\/+$/, '') : expanded
-  // Docker reads commas and quotes in a mount as its own syntax.
-  if (!path.startsWith('/') || /[,"\r\n]|\/\.\.?(\/|$)/.test(path)) {
-    throw new Error(`"${folder}" can't be a shared folder. Please give its full path.`)
-  }
-  if (path === '/' || home === path || home.startsWith(`${path}/`)) {
-    throw new Error(
-      `"${folder}" can't be a shared folder: it holds your whole home folder, with its keys and passwords. Please choose a folder inside it.`
-    )
-  }
-  return path
-}
-
 function containerHostname(machine: string): string {
   const name = machine.toLowerCase().replaceAll(/[^a-z0-9-]/g, '-')
   return `${name.slice(0, 50)}-container`
-}
-
-function lastLines(result: MachineResult): string {
-  return result.stderr.trim().split('\n').slice(-6).join('\n')
 }

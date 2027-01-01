@@ -23,7 +23,8 @@ export function requestCredential(
   echo?: boolean,
   signal?: AbortSignal,
   abandoned?: AbortSignal,
-  userAskpass?: UserAskpassRequest
+  userAskpass?: UserAskpassRequest,
+  choices?: readonly string[]
 ): Promise<string | null | undefined> {
   if (abandoned?.aborted) {
     return Promise.resolve(undefined)
@@ -101,7 +102,14 @@ export function requestCredential(
     return promise
   }
   if (
-    !sshDesktopHost().publish('ssh:credential-request', { requestId, targetId, kind, detail, echo })
+    !sshDesktopHost().publish('ssh:credential-request', {
+      requestId,
+      targetId,
+      kind,
+      detail,
+      echo,
+      choices
+    })
   ) {
     finish(null)
   }

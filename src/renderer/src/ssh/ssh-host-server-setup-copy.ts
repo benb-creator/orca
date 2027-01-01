@@ -29,6 +29,12 @@ export function settingUpLabel(
         'Starting the container on {{host}}. The first time takes a few minutes…',
         { host }
       )
+    case 'opening-container':
+      return t(
+        'auto.components.settings.sshHostServer.openingContainer',
+        'Opening the container on {{host}}…',
+        { host }
+      )
     case 'deploying':
       return t('auto.components.settings.sshHostServer.deploying', 'Setting up Orca on {{host}}…', {
         host

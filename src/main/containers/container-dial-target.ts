@@ -2,16 +2,20 @@ import { access, chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
+import { getManagedOrcadFenceEnvironmentId } from '#shared/remote-runtime/ssh/managed-orcad-ssh-owner'
 import type { SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
 import type { SshConnectionCallbacks } from '../ssh/connection/ssh-connection-callbacks'
+import { getManagedServerActions } from '../runtime/hosts/management/managed-server-actions-registry'
 import { persistedStore } from '../ssh/application/ssh-application-context'
+import { connectRegisteredSshTarget } from '../ssh/targets/ssh-target-registry'
 import { openLocalMachine, openSshMachine } from './container-machine'
 import { setUpContainer, type ReadyContainer } from './container-setup'
+import { labelWithContainer } from './existing-container'
 
 const CONTAINER_HOST_ALIAS = 'orca-container'
 
 /**
- * Every saved host is a machine, and Orca never works on the machine itself: this prepares the
+ * Every saved host is a machine, and Orca never works on the machine itself: this opens a
  * container there and returns the target that leads into it. The container opens no port; its SSH
  * connection runs through `docker exec`, and for another computer through the SSH login there.
  */
@@ -29,6 +33,22 @@ export async function dialTargetInContainer(
   const machine = target.isThisComputer
     ? openLocalMachine(signal)
     : await openSshMachine(target, callbacks, signal)
+  const ask = async (
+    kind: 'folder' | 'container',
+    detail: string,
+    choices: string[]
+  ): Promise<string | null> =>
+    (await callbacks.onCredentialRequest?.(
+      target.id,
+      kind,
+      detail,
+      true,
+      signal,
+      undefined,
+      undefined,
+      choices
+    )) ?? null
+  let picked: string | null = null
   try {
     const container = await setUpContainer(machine, target, publicKey, {
       onPhase: (phase) => callbacks.onContainerSetup?.(target.id, phase),
@@ -40,13 +60,11 @@ export async function dialTargetInContainer(
           false,
           signal
         )) ?? null,
-      askFolder: async (machineName) =>
-        (await callbacks.onCredentialRequest?.(target.id, 'folder', machineName, true, signal)) ??
-        null
+      askFolder: (place, suggested) => ask('folder', place, [suggested]),
+      askContainer: async (machineName, names) =>
+        (picked = await ask('container', machineName, names))
     })
-    if (container.folder !== target.folder) {
-      persistedStore?.parts.sshTargets.updateSshTarget(target.id, { folder: container.folder })
-    }
+    const label = rememberContainer(target, picked, container)
     const configFile = await writeContainerSshConfig(
       join(root, target.id),
       identityFile,
@@ -55,7 +73,7 @@ export async function dialTargetInContainer(
     )
     return {
       id: target.id,
-      label: target.label,
+      label,
       generation: target.generation,
       owner: target.owner,
       source: 'ssh-config',
@@ -68,6 +86,61 @@ export async function dialTargetInContainer(
     }
   } finally {
     await machine.close()
+  }
+}
+
+/** Saves what the user picked, and returns the label of the host, which names the container. */
+function rememberContainer(
+  target: SshTarget,
+  picked: string | null,
+  { container, folder }: ReadyContainer
+): string {
+  const saved = persistedStore?.getSshTarget(target.id)
+  if (!saved) {
+    return target.label
+  }
+  const isOwn = container.id === container.name
+  const inUse = saved.containerInUse
+  const label = labelWithContainer(saved.label, isOwn ? undefined : container.name, inUse?.name)
+  const environmentId = getManagedOrcadFenceEnvironmentId(saved)
+  // A host without this note was set up when there was only Orca's own container.
+  const isElsewhere = environmentId && (inUse ? inUse.id !== container.id : !isOwn)
+  persistedStore?.parts.sshTargets.updateSshTarget(target.id, {
+    label,
+    folder,
+    ...(picked ? { container: picked } : {}),
+    ...(isElsewhere ? {} : { containerInUse: container })
+  })
+  if (isElsewhere) {
+    void setUpServerAgain(target.id, environmentId).catch((error) =>
+      console.warn('[containers] Could not set up the server in the other container:', error)
+    )
+    throw new Error(
+      `Orca now sets up its server in the container ${container.name}, then it connects again by itself.`
+    )
+  }
+  return label
+}
+
+/** The server that Orca knows is in another container, or in one that was made again since. */
+async function setUpServerAgain(targetId: string, environmentId: string): Promise<void> {
+  const wasDefault = persistedStore?.getSettings().activeRuntimeEnvironmentId === environmentId
+  const setDefault = (id: string | null): void =>
+    void persistedStore?.updateSettings(
+      { activeRuntimeEnvironmentId: id },
+      { notifyListeners: true }
+    )
+  if (wasDefault) {
+    // The default server can't be forgotten.
+    setDefault(null)
+  }
+  const result = await getManagedServerActions()?.forget(environmentId)
+  if (result?.outcome !== 'forgotten') {
+    return
+  }
+  const { managedServer } = await connectRegisteredSshTarget(targetId)
+  if (wasDefault && managedServer?.kind === 'managed') {
+    setDefault(managedServer.environmentId)
   }
 }
 

@@ -268,6 +268,17 @@ export function registerDirectSshStateIpcBridge(unsubs: (() => void)[]): () => v
       return
     }
 
+    if (
+      state.status === 'connected' &&
+      store.sshConnectionStates.get(data.targetId)?.status !== 'connected'
+    ) {
+      // Connecting can add the name of the container to the label.
+      void window.api.ssh
+        .listTargets()
+        .then((targets) => !isStopped() && useAppStore.getState().setSshTargetsMetadata(targets))
+        .catch(() => {})
+    }
+
     latestSshTargetStateEventByTargetId.delete(data.targetId)
     applySshConnectionStateChange(data.targetId, state, 'push')
   }

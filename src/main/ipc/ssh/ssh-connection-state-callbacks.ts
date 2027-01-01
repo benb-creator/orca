@@ -48,16 +48,34 @@ function handleSshConnectionStateChange(targetId: string, state: SshConnectionSt
 
 export function createSshConnectionCallbacks(): SshConnectionCallbacks {
   return {
-    onCredentialRequest: (targetId, kind, detail, echo, signal, abandoned, userAskpass) => {
+    onCredentialRequest: (
+      targetId,
+      kind,
+      detail,
+      echo,
+      signal,
+      abandoned,
+      userAskpass,
+      choices
+    ) => {
       // After Cancel, only explicit connects may prompt again.
       if (isSshCredentialDeclined(targetId, signal)) {
         return Promise.resolve(null)
       }
       // Asked once and then saved, so the host still connects without the user.
-      if (kind !== 'folder') {
+      if (kind !== 'folder' && kind !== 'container') {
         credentialRequestedForTarget.add(targetId)
       }
-      return requestCredential(targetId, kind, detail, echo, signal, abandoned, userAskpass)
+      return requestCredential(
+        targetId,
+        kind,
+        detail,
+        echo,
+        signal,
+        abandoned,
+        userAskpass,
+        choices
+      )
     },
     onStateChange: handleSshConnectionStateChange,
     onContainerSetup: (targetId, phase) => {

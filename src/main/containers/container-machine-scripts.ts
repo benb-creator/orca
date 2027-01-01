@@ -8,11 +8,11 @@ import {
 } from './container-image'
 
 // A login over SSH and an app started from the desktop often lack the folders Docker lives in on a Mac.
-const PATH_LINE =
+export const PATH_LINE =
   'PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin:/usr/sbin:/sbin"; export PATH'
 
 // "sg" lends the docker group to a login that is older than its membership.
-const DOCKER_FUNCTION = String.raw`quote() { for a in "$@"; do printf "'%s' " "$(printf %s "$a" | sed "s/'/'\\\\''/g")"; done; }
+export const DOCKER_FUNCTION = String.raw`quote() { for a in "$@"; do printf "'%s' " "$(printf %s "$a" | sed "s/'/'\\\\''/g")"; done; }
 dk() { if [ "$ORCA_SG" = 1 ]; then sg docker -c "$(quote docker "$@")"; else docker "$@"; fi; }`
 
 /** Prints key=value lines about the machine and the state of its Docker. */
@@ -185,7 +185,13 @@ echo "hostKey=$(dk exec "$ORCA_CONTAINER" cat ${CONTAINER_HOST_KEY_PATH})"
 export function containerPipeCommand(container: string, needsGroup: boolean): string {
   const name = quotePosixShell(container)
   // Restarting here lets a reconnect survive a container somebody stopped.
-  const docker = `docker start ${name} >/dev/null 2>&1; exec docker exec -i -u 0 ${name} /usr/sbin/sshd -i`
+  return pipeCommand(
+    `docker start ${name} >/dev/null 2>&1; exec docker exec -i -u 0 ${name} /usr/sbin/sshd -i`,
+    needsGroup
+  )
+}
+
+export function pipeCommand(docker: string, needsGroup: boolean): string {
   return `${PATH_LINE}; ${needsGroup ? `exec sg docker -c ${quotePosixShell(docker)}` : docker}`
 }
 

@@ -2,7 +2,7 @@ import { hostname, userInfo } from 'node:os'
 import { SshConnectionStore } from '../ssh/targets/ssh-connection-store'
 import type { Store } from '../persistence/loading-store/store'
 import { persistedStore } from '../ssh/application/ssh-application-context'
-import { runsInContainer } from './container-only'
+import { ownContainerName, runsInContainer } from './container-only'
 import { orcaFolder } from './orca-folder'
 
 /** This computer stands in the list of machines like any other; its work runs in its container too. */
@@ -14,7 +14,10 @@ export function ensureThisComputerTarget(store: Store): void {
   const targets = new SshConnectionStore(store)
   const folder = orcaFolder()
   const existing = targets.listTargets().find((target) => target.isThisComputer)
-  if (existing && existing.folder !== folder) {
+  // In a container of the user's own, the folder is one inside it.
+  const isOwn =
+    !existing?.container || existing.container === ownContainerName(userInfo().username)
+  if (existing && isOwn && existing.folder !== folder) {
     targets.updateTarget(existing.id, { folder })
   } else if (!existing) {
     targets.addTarget({

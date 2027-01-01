@@ -19,7 +19,7 @@ import {
 } from '../../../ssh-host-form/pasted-ssh-command'
 import type { EditingTarget } from '../../../ssh-host-form/ssh-target-draft'
 import { SshHostAdvancedFields } from '../../../ssh-host-form/SshHostAdvancedFields'
-import { SshHostFolderField } from '../../../ssh-host-form/SshHostFolderField'
+import { SshHostContainerFields } from '../../../ssh-host-form/SshHostContainerFields'
 
 export function SshHostFields({
   error,
@@ -164,7 +164,7 @@ export function SshHostFields({
           </p>
         ) : null}
       </div>
-      <SshHostFolderField form={form} disabled={disabled} onFormChange={onFormChange} />
+      <SshHostContainerFields form={form} disabled={disabled} onFormChange={onFormChange} />
       <div
         className="col-span-full min-w-0"
         ref={advanced}

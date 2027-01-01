@@ -4,7 +4,12 @@ import type {
 } from '../../../shared/remote-runtime/ssh/ssh-types'
 import type { UserAskpassRequest } from '../system-transport/user-askpass-helper'
 
-export type SshCredentialKind = 'passphrase' | 'password' | 'keyboard-interactive' | 'folder'
+export type SshCredentialKind =
+  | 'passphrase'
+  | 'password'
+  | 'keyboard-interactive'
+  | 'folder'
+  | 'container'
 
 export type SshConnectionCallbacks = {
   onStateChange: (targetId: string, state: SshConnectionState) => void
@@ -21,6 +26,8 @@ export type SshConnectionCallbacks = {
     /** Aborts when only this request's ssh has gone; the prompt then resolves undefined, which is no decline. */
     abandoned?: AbortSignal,
     /** The user's own SSH_ASKPASS helper answers instead of Orca's dialog. */
-    userAskpass?: UserAskpassRequest
+    userAskpass?: UserAskpassRequest,
+    /** Answers to pick from. For a container, the last one is Orca's own. */
+    choices?: readonly string[]
   ) => Promise<string | null | undefined>
 }

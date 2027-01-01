@@ -36,7 +36,11 @@ export type SshTarget = {
   owner?: SshTargetOwner
   /** The computer Orca itself runs on: its container is reached without SSH to the machine. */
   isThisComputer?: true
-  /** Where projects and worktrees go on the machine. The user picks it; Orca asks while there is none. */
+  /** The name of the container to work in. Without one, Orca asks if Claude Code runs in one already. */
+  container?: string
+  /** Main-owned: where the host's server was set up. A container that was made again has a new id. */
+  containerInUse?: { name: string; id: string }
+  /** Where projects and worktrees go, in the container. The user picks it; Orca asks while there is none. */
   folder?: string
   /** Folders of the machine that its container sees at the same path, besides Orca's own folder. */
   sharedFolders?: string[]
@@ -277,7 +281,11 @@ export type SshConnectionState = {
   unmovedProjectsServerId?: string
 }
 
-export const SSH_CONTAINER_SETUP_PHASES = ['installing-docker', 'creating-container'] as const
+export const SSH_CONTAINER_SETUP_PHASES = [
+  'installing-docker',
+  'creating-container',
+  'opening-container'
+] as const
 
 export type SshContainerSetupPhase = (typeof SSH_CONTAINER_SETUP_PHASES)[number]
 

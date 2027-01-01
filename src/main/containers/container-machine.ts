@@ -115,3 +115,8 @@ function collectText(stream: NodeJS.ReadableStream): () => string {
   })
   return () => text
 }
+
+/** The end of what a failed script said. */
+export function lastLines(result: MachineResult): string {
+  return result.stderr.trim().split('\n').slice(-6).join('\n')
+}

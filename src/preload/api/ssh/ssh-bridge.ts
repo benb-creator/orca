@@ -198,9 +198,10 @@ export const sshApi = {
     callback: (data: {
       requestId: string
       targetId: string
-      kind: 'passphrase' | 'password' | 'keyboard-interactive' | 'folder'
+      kind: 'passphrase' | 'password' | 'keyboard-interactive' | 'folder' | 'container'
       detail: string
       echo?: boolean
+      choices?: readonly string[]
     }) => void
   ): (() => void) => {
     const listener = (
@@ -208,9 +209,10 @@ export const sshApi = {
       data: {
         requestId: string
         targetId: string
-        kind: 'passphrase' | 'password' | 'keyboard-interactive' | 'folder'
+        kind: 'passphrase' | 'password' | 'keyboard-interactive' | 'folder' | 'container'
         detail: string
         echo?: boolean
+        choices?: readonly string[]
       }
     ) => callback(data)
     return subscribeToIpc('ssh:credential-request', listener)
