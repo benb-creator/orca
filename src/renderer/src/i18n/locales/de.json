@@ -479,7 +479,12 @@
         "laterTitle": "Threads-Ansicht jederzeit testen"
       }
     },
-    "agentElsewhere": "in {{workspace}}"
+    "agentElsewhere": "in {{workspace}}",
+    "claudeSessions": {
+      "title": "Claude Code auf {{host}}",
+      "background": "Im Hintergrund",
+      "noFolder": "Der Ordner {{folder}} konnte nicht geöffnet werden."
+    }
   },
   "app": {
     "saving": {
@@ -5984,7 +5989,7 @@
         "setLocationOnHost": "Projektpfad auf {{host}} festlegen",
         "setLocationTooltip": "Einen Ordner auswählen oder dieses Projekt auf {{host}} klonen.",
         "addHost": "Host hinzufügen",
-        "addSshHost": "SSH-Host hinzufügen",
+        "addSshHost": "Rechner hinzufügen",
         "addSshHostHint": "Per SSH verbinden",
         "addRemoteOrcaServer": "Entfernten Orca-Server hinzufügen",
         "addRemoteOrcaServerHint": "Orca auf anderem Computer",
@@ -9461,7 +9466,7 @@
           "host": "Host",
           "connecting": "Verbindung wird hergestellt",
           "connect": "Verbinden",
-          "addSshHost": "SSH-Host hinzufügen",
+          "addSshHost": "Rechner hinzufügen",
           "addRemoteServer": "Entfernten Server hinzufügen",
           "addRemoteHost": "Remote-Host hinzufügen",
           "addSshHostDetail": "Per SSH mit einem Rechner verbinden.",
@@ -9494,7 +9499,7 @@
           "44637f43bd": "SSH-Ziel",
           "serverDescription": "Einen SSH-Host auswählen, mit dem sich {{server}} verbindet, und den Pfad zu einem Git-Repository darauf eingeben.",
           "serverEmpty": "{{server}} hat noch keine SSH-Hosts.",
-          "serverAddHost": "SSH-Host hinzufügen",
+          "serverAddHost": "Rechner hinzufügen",
           "91b93a90a4": "Projekt auf SSH-Host öffnen",
           "007651bdf9": "Zu einem Verzeichnis navigieren und auf „Ordner auswählen“ klicken.",
           "dd3ff65486": "Entferntes Dateisystem durchsuchen",
@@ -10606,10 +10611,10 @@
           "serverAlreadyPaired": "Dieser Server ist bereits als {{value0}} gekoppelt; seine Verbindung wurde aktualisiert.",
           "serverSaveFailed": "Entfernter Server konnte nicht hinzugefügt werden.",
           "serverTitle": "Entfernten Server hinzufügen",
-          "sshTitle": "SSH-Host hinzufügen",
+          "sshTitle": "Rechner hinzufügen",
           "serverDescription": "Mit Orca auf einem anderen Computer im selben Netzwerk koppeln.",
           "serverRunsAsYou": "Dieses Gerät kann auf diesem Server Befehle mit deinem Benutzerkonto ausführen.",
-          "sshDescription": "Einen dauerhaft eingerichteten Rechner mit SSH-Zugang hinzufügen.",
+          "sshDescription": "Orca meldet sich mit deinen SSH-Einstellungen an, installiert Docker, falls es fehlt, und führt Coding-Agenten dort in einem Container aus, nie auf dem Rechner selbst.",
           "serverSshTitle": "SSH-Host zu {{server}} hinzufügen",
           "serverSshDescription": "{{server}} speichert diesen Host und stellt die Verbindung zu ihm her. Passwörter und Passphrasen werden beim Verbindungsaufbau abgefragt.",
           "cancel": "Abbrechen",
@@ -11997,7 +12002,7 @@
           "05f5c5ab50": "Agent benötigt Eingabe"
         },
         "OpenAiTranscriptionKeyDialog": {
-          "d246b2bdb3": "Schlüssel der lokalen Laufzeitumgebung werden in ~/.orca gespeichert, sofern verfügbar mit der verschlüsselten Speicherung von Electron.",
+          "d246b2bdb3": "Schlüssel der lokalen Laufzeitumgebung werden in deinem Orca-Ordner gespeichert, sofern verfügbar mit der verschlüsselten Speicherung von Electron.",
           "c3380e4ca5": "sk-...",
           "2f797018f0": "API-Schlüssel konfiguriert",
           "07ed3e512e": "Audiodaten werden nur an OpenAI gesendet, wenn ein OpenAI-Modell zur Spracherkennung ausgewählt ist.",
@@ -12503,7 +12508,7 @@
           "tasksDescription": "Anbieter verbinden, den Linear-Skill installieren und festlegen, was unter „Aufgaben“ angezeigt wird.",
           "remoteServersDescription": "Orca auf einem anderen Rechner ausführen und von hier aus damit arbeiten.",
           "noSettingsFoundForQuery": "Keine Einstellungen für „{{value0}}“ gefunden",
-          "045db77e21": "SSH-Hosts",
+          "045db77e21": "Rechner",
           "c0900fa64a": "Aufgabenquellen",
           "129ae9859c": "Mobilgeräte-Emulator",
           "022effa46f": "Entfernte Orca-Server",
@@ -12727,10 +12732,10 @@
           "allowRemoteCliControlPausedBadge": "Pausiert",
           "allowRemoteCliControlPausedGlobal": "Pausiert durch Routing über „Dieses Gerät“.",
           "allowRemoteCliControlPausedHost": "Pausiert, solange dieser Host dieses Gerät nutzt.",
-          "editTitle": "SSH-Host bearbeiten",
-          "addTitle": "SSH-Host hinzufügen",
+          "editTitle": "Rechner bearbeiten",
+          "addTitle": "Rechner hinzufügen",
           "editDescription": "Verbindungsdaten für diesen Rechner aktualisieren. Änderungen gelten ab der nächsten Verbindung.",
-          "addDescription": "Einen dauerhaft eingerichteten Rechner mit SSH-Zugang hinzufügen.",
+          "addDescription": "Orca meldet sich mit deinen SSH-Einstellungen an, installiert Docker, falls es fehlt, und führt Coding-Agenten dort in einem Container aus, nie auf dem Rechner selbst.",
           "editingPrefix": "Bearbeitung",
           "addHost": "Host hinzufügen",
           "bc9854a353": "Mein Server",
@@ -16406,7 +16411,10 @@
           "setupSeeDetails": "Orca konnte seinen Server auf diesem Host nicht starten. Die Ursache steht in den Details dieses Hosts unter Einstellungen > Remote-Hosts > SSH-Hosts.",
           "linkedProjects": "Der Orca-Server dieses Hosts hatte bereits {{paths}}, daher verwendet dieser Desktop jetzt die Kopie des Servers. Die Tabs dieses Desktops und {{count}} Automatisierungen dort wurden nicht verschoben, und von ihm dort erstellte Worktrees werden als externe Worktrees angezeigt.",
           "olderTerminals": "{{count}} Terminals, die von einer älteren Orca-Version gestartet wurden, laufen noch auf diesem Host und beenden sich nicht von selbst. Schließe sie in dieser Orca-Version oder beende sie auf dem Host und verbinde dich dann erneut.",
-          "runtimeMissingLibrary": "Diesem Host fehlt eine Systembibliothek, die der Orca-Server benötigt, meist libstdc++. Die Bibliothek auf dem Host installieren (Alpine: apk add libstdc++; Debian oder Ubuntu: apt install libstdc++6) und anschließend erneut verbinden."
+          "runtimeMissingLibrary": "Diesem Host fehlt eine Systembibliothek, die der Orca-Server benötigt, meist libstdc++. Die Bibliothek auf dem Host installieren (Alpine: apk add libstdc++; Debian oder Ubuntu: apt install libstdc++6) und anschließend erneut verbinden.",
+          "installingDocker": "Docker wird auf {{host}} installiert…",
+          "openingContainer": "Der Container auf {{host}} wird geöffnet…",
+          "creatingContainer": "Der Container auf {{host}} wird gestartet. Beim ersten Mal dauert das einige Minuten…"
         },
         "ZcodeCliSetupSection": {
           "title": "GLM mit ZCode verwenden",
@@ -24193,7 +24201,12 @@
         "uploadNotSent": "Nicht gesendet: {{host}} ist nicht erreichbar.",
         "uploadHostUnreachable": "{{host}} ist nicht erreichbar.",
         "uploadIncomplete": "{{name}} wurde nicht vollständig hochgeladen. {{reason}}",
-        "searchBotChats": "Chats durchsuchen"
+        "searchBotChats": "Chats durchsuchen",
+        "voiceInputOn": "Spracheingabe ist an: einfach sprechen",
+        "voiceInputPaused": "Spracheingabe ist angehalten",
+        "voiceInputOff": "Spracheingabe einschalten",
+        "correcting": "Wird korrigiert…",
+        "correctingBeforeSend": "Die gesprochenen Wörter werden korrigiert und dann gesendet. Drücke noch einmal, um sofort zu senden."
       },
       "tool": {
         "exitCode": "Rückgabecode {{value0}}",
@@ -26168,6 +26181,25 @@
         "website": "Öffnet die Website von {{agent}}.",
         "orCheckCommand": "Oder den Befehl unter Einstellungen › Agenten prüfen",
         "checkCommand": "Den Befehl unter Einstellungen › Agenten prüfen"
+      },
+      "stopButtons": {
+        "chat": "Diesen Chat stoppen",
+        "all": "Diesen Chat und seine Subagenten stoppen"
+      },
+      "takeOver": {
+        "runs": "Läuft in Claude Code außerhalb von Orca. Deine nächste Nachricht übernimmt die Sitzung.",
+        "ending": "Wird von Claude Code übernommen…",
+        "title": "Claude Code arbeitet noch",
+        "titleWaiting": "Claude Code wartet auf eine Antwort",
+        "titleBackground": "Claude Code arbeitet noch im Hintergrund",
+        "question": "Wenn du jetzt übernimmst, bricht die laufende Arbeit ab, mit ihren Subagenten und Befehlen im Hintergrund.",
+        "now": "Jetzt übernehmen",
+        "wait": "Warten, bis nichts mehr läuft",
+        "waiting": "Deine Nachricht wird gesendet, sobald Claude Code nichts mehr tut.",
+        "cancel": "Abbrechen",
+        "failed": "Claude Code hat sich nicht beendet.",
+        "keepsContainer": "Claude Code hält hier den Container am Laufen und wird deshalb nicht beendet. Du kannst als Kopie weitermachen.",
+        "copy": "Als Kopie weitermachen"
       }
     },
     "tab": {
@@ -26889,7 +26921,13 @@
           "removeLabel": "OpenAI-kompatiblen Anbieter entfernen",
           "setUp": "Einrichten"
         },
-        "localOnlyNotice": "In jedem Bereich auf diesem Computer diktieren. {{host}} behält seine eigenen Einstellungen."
+        "localOnlyNotice": "In jedem Bereich auf diesem Computer diktieren. {{host}} behält seine eigenen Einstellungen.",
+        "handsFree": {
+          "label": "Freihändig in Chats",
+          "description": "Hört in dem Chat zu, in dem du bist. Gesendet wird mit der Eingabetaste oder „Senden“. Das Mikrofon im Nachrichtenfeld schaltet es auch um.",
+          "correctionLabel": "Nach dem Sinn korrigieren",
+          "correctionDescription": "Der Agent des Chats korrigiert falsch verstandene Wörter anhand deiner Nachricht und des Chats. Nur für Chats, die in einem Container laufen."
+        }
       },
       "advanced": {
         "localOnlyNotice": "Kompatibilitätseinstellungen gelten nur für diesen Computer. {{host}} behält seine eigenen Einstellungen."
@@ -37462,6 +37500,40 @@
       "wake": "Aufwecken",
       "wakeFailed": "{{distro}} auf {{machine}} konnte nicht aufgeweckt werden. Prüfe es in Orca auf {{machine}}.",
       "stopped": "Gestoppt. Starte ihn in Orca auf {{machine}}"
+    },
+    "container": {
+      "detail": "Docker-Container",
+      "folder": "Ordner auf dem Rechner",
+      "folderExample": "/srv/orca",
+      "folderHelp": "Hier liegen deine Projekte und Worktrees auf diesem Rechner. Wenn das Feld leer ist, fragt Orca beim Verbinden.",
+      "folderInside": "Ordner im Container {{container}}",
+      "folderInsideExample": "/workspace",
+      "folderInsideHelp": "Hier liegen deine Projekte und Worktrees. Gemeint ist der Pfad, den Programme im Container sehen. Wenn das Feld leer ist, fragt Orca beim Verbinden.",
+      "folderTitle": "Wähle einen Ordner für Orca",
+      "folderQuestion": "Dorthin kommen deine Projekte und Worktrees. Es ist ein Ordner auf {{machine}}.",
+      "folderQuestionInside": "Dorthin kommen deine Projekte und Worktrees. Es ist ein Ordner im Container {{container}} auf {{machine}}.",
+      "setup": {
+        "connecting": "Verbindung mit {{host}}",
+        "connected": "Mit {{host}} verbunden",
+        "failed": "Keine Verbindung mit {{host}}",
+        "wait": "Beim ersten Mal kann das einige Minuten dauern.",
+        "connectedHelp": "Die Seitenleiste zeigt die Claude-Code-Sitzungen, die dort laufen. Für einen neuen Chat wähle diesen Rechner unter „Ausführen auf“.",
+        "noReason": "Orca hat keinen Grund dafür erfahren.",
+        "close": "Schließen",
+        "background": "Im Hintergrund fortsetzen"
+      },
+      "name": "Container",
+      "nameExample": "claude",
+      "nameHelp": "Der Name des Docker-Containers mit deinen Claude-Code-Sitzungen, damit Orca darin arbeitet. Wenn das Feld leer ist, fragt Orca, falls es einen findet, und erstellt sonst einen eigenen.",
+      "question": "Wähle einen Container für Orca",
+      "questionHelp": "Claude Code läuft auf {{machine}} schon in einem Container. Orca kann darin arbeiten und seine Sitzungen zeigen. Der Container wird dabei weder geändert noch neu gestartet.",
+      "existingChoice": "{{name}}, mit seinen Claude-Code-Sitzungen",
+      "ownChoice": "Eigener Container von Orca",
+      "folderLabel": "Vollständiger Pfad des Ordners",
+      "folderLabelInside": "Vollständiger Pfad im Container",
+      "sharedFolders": "Gemeinsame Ordner",
+      "sharedFoldersExample": "~/projects, /srv/data",
+      "sharedFoldersHelp": "Ordner dieses Rechners, die sein Container verwenden darf, durch Kommas getrennt. Projekte und Worktrees sind immer gemeinsam. Nach einer Änderung startet der Container bei der nächsten Verbindung neu."
     }
   },
   "shell": {
@@ -38233,5 +38305,14 @@
     "notLinked": "Dieser {{review}} ist nicht mit diesem Arbeitsbereich verknüpft.",
     "openedAt": "Geöffnet: {{date}}",
     "refreshing": "Wird aktualisiert…"
+  },
+  "orcaFolder": {
+    "title": "Wähle einen Ordner für Orca",
+    "detail": "Dorthin kommen deine Projekte, Worktrees, Downloads und die Daten von Orca. In deinem Home-Ordner liegt nur eine kleine Datei mit Einstellungen.",
+    "choose": "Ordner wählen…",
+    "quit": "Beenden",
+    "missing": "Orca findet seinen Ordner {{folder}} nicht.",
+    "holdsHome": "{{folder}} enthält deinen Home-Ordner. Wähle oder erstelle einen Ordner nur für Orca.",
+    "failed": "Orca kann {{folder}} nicht verwenden: {{detail}}"
   }
 }
