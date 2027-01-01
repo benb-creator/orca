@@ -95,7 +95,6 @@
     "failed": "Failed to open the file."
   },
   "sidebar": {
-    "claudeSessions": "Claude Code sessions",
     "botsSplit": {
       "resize": "Resize bots and projects"
     },

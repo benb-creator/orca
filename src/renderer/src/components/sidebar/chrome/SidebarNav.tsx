@@ -15,7 +15,6 @@ import {
   SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME,
   useHighlightedNavPage
 } from './sidebar-nav-controls'
-import { ClaudeSessionsNavButton } from './ClaudeSessionsNavButton'
 import { WorktreeJumpPalette } from '@/components/worktree-jump/worktree-jump-palette-preload'
 import { useTranslate } from '@/i18n/use-translate'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
@@ -25,7 +24,6 @@ import { selectAppRailVisible } from '../../app-rail/app-rail-layout'
 import { useCurrentWindowProjectClaim } from '@/lib/workspace/ownership/window-ownership-client'
 import { findProjectWindowRepo } from '@/lib/workspace/creation/project-window-create-target'
 import { appStoreActions } from '@/store/actions'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
@@ -212,7 +210,6 @@ const SidebarNav = React.memo(function SidebarNav({
               <LazySidebarTaskNavButton />
             </React.Suspense>
           ) : null}
-          {isWebClientLocation() ? null : <ClaudeSessionsNavButton />}
           {showArtifactsButton && !appRailVisible ? (
             <ContextMenu>
               <ContextMenuTrigger asChild>
