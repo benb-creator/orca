@@ -16333,6 +16333,8 @@
         },
         "sshHostServer": {
           "sourceChanged": "This computer has projects or folders for this host that its Orca server doesn’t have yet, often added by an older version of Orca. Move them to this host’s Orca server, or keep the server’s version, to connect again.",
+          "installingDocker": "Installing Docker on {{host}}…",
+          "creatingContainer": "Starting the container on {{host}}. The first time takes a few minutes…",
           "deploying": "Setting up Orca on {{host}}…",
           "converting": "Moving to Orca on {{host}}…",
           "connecting": "Connecting to Orca on {{host}}…",

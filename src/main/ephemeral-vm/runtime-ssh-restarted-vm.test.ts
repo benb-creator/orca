@@ -9,6 +9,11 @@ import { getRuntimeOwnedSshTargetId } from '../ssh/targets/ssh-target-runtime-ow
 import type { SshConnectionStatus } from '#shared/remote-runtime/ssh/ssh-types'
 import { captureRuntimeOwnedSshSession } from './runtime-ssh'
 
+// The test's server stands for the container itself.
+vi.mock('../containers/container-dial-target', () => ({
+  dialTargetInContainer: async (target: unknown) => target
+}))
+
 const { closeTunnels, dial } = vi.hoisted(() => ({
   closeTunnels: vi.fn(async () => {}),
   dial: vi.fn<typeof dialSsh>()

@@ -32,8 +32,9 @@ export type SystemSshLoopbackRouteArgs = {
 export function buildSshArgs(target: SshTarget, options?: SystemSshBuildArgsOptions): string[] {
   const args: string[] = []
 
-  if (options?.configFile) {
-    args.push('-F', options.configFile)
+  const configFile = options?.configFile ?? target.sshConfigFile
+  if (configFile) {
+    args.push('-F', configFile)
   }
   args.push('-o', options?.gssapiOnly || options?.nonInteractive ? 'BatchMode=yes' : 'BatchMode=no')
   if (options?.skipSecurityKeys) {
@@ -48,6 +49,14 @@ export function buildSshArgs(target: SshTarget, options?: SystemSshBuildArgsOpti
     // credential prompt; failure belongs to Orca's existing ssh2 prompt path.
     args.push('-o', 'GSSAPIAuthentication=yes')
     args.push('-o', 'PreferredAuthentications=gssapi-with-mic')
+  }
+  if (
+    target.usesSystemSsh &&
+    !target.sshConfigFile &&
+    options?.resolvedConfig?.strictHostKeyChecking === 'ask'
+  ) {
+    // Nobody can answer ssh's own question here. A changed key is still refused.
+    args.push('-o', 'StrictHostKeyChecking=accept-new')
   }
   // OpenSSH rejects Orca's command if ssh_config also supplies a RemoteCommand.
   args.push('-T', '-o', 'RemoteCommand=none')

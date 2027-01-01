@@ -38,6 +38,8 @@ export class SshConnectionManager {
   private callbacks: SshConnectionCallbacks
   // Attempt tokens let replacement connect proceed without stale cancellation clearing its state.
   private connectingTargets = new Map<string, symbol>()
+  /** Ends a container setup that still runs when its host is disconnected. */
+  private containerSetups = new Map<string, AbortController>()
 
   constructor(callbacks: SshConnectionCallbacks) {
     this.callbacks = callbacks
@@ -102,7 +104,16 @@ export class SshConnectionManager {
         throw new Error(`Connection to ${target.label} was cancelled`)
       }
 
-      const conn = new SshConnection(target, this.callbacks, this.takeRetainedSignIn(target))
+      const dialTarget = await this.prepareContainer(target)
+      if (this.connectingTargets.get(target.id) !== attempt) {
+        throw new Error(`Connection to ${target.label} was cancelled`)
+      }
+
+      const conn = new SshConnection(
+        dialTarget,
+        this.callbacks,
+        this.takeRetainedSignIn(dialTarget)
+      )
       recordSshConnectionOpened(conn)
       this.connections.set(target.id, conn)
 
@@ -126,9 +137,24 @@ export class SshConnectionManager {
     }
   }
 
+  /** No connection ever reaches a machine itself, only the container on it. */
+  private async prepareContainer(target: SshTarget): Promise<SshTarget> {
+    const setup = new AbortController()
+    this.containerSetups.set(target.id, setup)
+    try {
+      const { dialTargetInContainer } = await import('../../containers/container-dial-target')
+      return await dialTargetInContainer(target, this.callbacks, setup.signal)
+    } finally {
+      if (this.containerSetups.get(target.id) === setup) {
+        this.containerSetups.delete(target.id)
+      }
+    }
+  }
+
   async disconnect(targetId: string): Promise<void> {
     // Invalidate immediately so replacement connect need not wait for late socket completion.
     this.connectingTargets.delete(targetId)
+    this.containerSetups.get(targetId)?.abort()
     this.retainedSignIns.delete(targetId)
     const conn = this.connections.get(targetId)
     if (conn) {
@@ -224,6 +250,9 @@ export class SshConnectionManager {
   }
 
   async disconnectAll(): Promise<void> {
+    for (const setup of this.containerSetups.values()) {
+      setup.abort()
+    }
     this.retainedSignIns.clear()
     await Promise.allSettled(
       Array.from(this.connections).map(async ([targetId, connection]) => {

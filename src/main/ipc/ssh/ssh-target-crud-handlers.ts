@@ -87,6 +87,9 @@ function omitRendererSshTargetGeneration<
     managedServerUpdateFailure?: unknown
     managedServerRemoved?: unknown
     remoteRuntimeResolution?: unknown
+    isThisComputer?: unknown
+    sshConfigFile?: unknown
+    usesSystemSsh?: unknown
   }
 >(
   value: T
@@ -103,6 +106,9 @@ function omitRendererSshTargetGeneration<
   | 'managedServerUpdateFailure'
   | 'managedServerRemoved'
   | 'remoteRuntimeResolution'
+  | 'isThisComputer'
+  | 'sshConfigFile'
+  | 'usesSystemSsh'
 > {
   const {
     generation: _generation,
@@ -116,6 +122,9 @@ function omitRendererSshTargetGeneration<
     managedServerUpdateFailure: _managedServerUpdateFailure,
     managedServerRemoved: _managedServerRemoved,
     remoteRuntimeResolution: _remoteRuntimeResolution,
+    isThisComputer: _isThisComputer,
+    sshConfigFile: _sshConfigFile,
+    usesSystemSsh: _usesSystemSsh,
     ...rest
   } = value
   return rest

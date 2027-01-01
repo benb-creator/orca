@@ -34,6 +34,14 @@ export type SshTarget = {
   label: string
   /** Internal targets are hidden from normal host management. */
   owner?: SshTargetOwner
+  /** The computer Orca itself runs on: its container is reached without SSH to the machine. */
+  isThisComputer?: true
+  /** Folders of the machine that its container sees at the same path, besides Orca's own folder. */
+  sharedFolders?: string[]
+  /** Set only while dialing, never saved: the ssh_config that leads into the machine's container. */
+  sshConfigFile?: string
+  /** Set only while dialing, never saved: the system's ssh carries the connection, not ssh2. */
+  usesSystemSsh?: true
   /** Host alias to resolve through OpenSSH config (ssh -G). */
   configHost?: string
   host: string
@@ -267,7 +275,12 @@ export type SshConnectionState = {
   unmovedProjectsServerId?: string
 }
 
+export const SSH_CONTAINER_SETUP_PHASES = ['installing-docker', 'creating-container'] as const
+
+export type SshContainerSetupPhase = (typeof SSH_CONTAINER_SETUP_PHASES)[number]
+
 export const SSH_MANAGED_SERVER_PHASES = [
+  ...SSH_CONTAINER_SETUP_PHASES,
   'deploying',
   'converting',
   'connecting',

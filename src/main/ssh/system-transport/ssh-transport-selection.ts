@@ -70,6 +70,9 @@ export function shouldUseSystemSshTransport(
   target: SshTarget,
   resolved: TransportResolvedConfig | null
 ): boolean {
+  if (target.usesSystemSsh) {
+    return true
+  }
   if (isOpenSshConfigBackedTarget(target) && resolved) {
     return (
       process.env.ORCA_SSH_FORCE_SYSTEM_TRANSPORT === '1' ||

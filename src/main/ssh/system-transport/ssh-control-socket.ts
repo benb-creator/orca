@@ -24,6 +24,7 @@ export type SystemSshResolvedConfig = Pick<
   | 'controlMaster'
   | 'controlPath'
   | 'controlPersist'
+  | 'strictHostKeyChecking'
 >
 
 const OPENSSH_CONTROL_SOCKET_SUFFIX_BUDGET = 18

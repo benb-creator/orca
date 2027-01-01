@@ -57,6 +57,7 @@ describe.skipIf(process.platform === 'win32')('a host that refuses a second SSH 
           identitiesOnly: false,
           forwardAgent: false,
           proxyUseFdpass: false,
+          strictHostKeyChecking: 'ask',
           controlMaster: 'auto',
           controlPath: '/tmp/user%master',
           controlPersist: 'no'

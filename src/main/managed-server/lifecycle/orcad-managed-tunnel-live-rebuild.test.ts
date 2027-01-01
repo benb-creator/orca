@@ -11,6 +11,11 @@ import { SshConnectionStore } from '../../ssh/targets/ssh-connection-store'
 import type { OrcadTunnelIdentity } from './orcad-managed-tunnel-identity'
 import { OrcadManagedTunnelManager } from './orcad-managed-tunnel-manager'
 
+// The test's server stands for the container itself.
+vi.mock('../../containers/container-dial-target', () => ({
+  dialTargetInContainer: async (target: unknown) => target
+}))
+
 const target: SshTarget = {
   id: 'box',
   label: 'box',

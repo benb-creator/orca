@@ -25,6 +25,11 @@ import { SshConnectionManager } from '../connection/ssh-connection-manager'
 import { createSystemSshAskpassBridge, type SystemSshAskpassBridge } from './system-ssh-askpass'
 import { runUserAskpass, type UserAskpassRequest } from './user-askpass-helper'
 
+// The test's server stands for the container itself.
+vi.mock('../../containers/container-dial-target', () => ({
+  dialTargetInContainer: async (target: unknown) => target
+}))
+
 const TARGET = 'user-askpass-host'
 const HOST_KEY_PROMPT = 'Are you sure you want to continue connecting (yes/no/[fingerprint])?'
 let dir: string

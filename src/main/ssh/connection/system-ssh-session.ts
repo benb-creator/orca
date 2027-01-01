@@ -121,7 +121,11 @@ export class SystemSshSession {
       options.resolvedConfig = this.resolvedConfig
     }
     // Resolve alias claims outside the arg builder so filesystem state does not make argument construction machine-dependent.
-    if (target.configHost && !mayUserSshConfigClaimAlias(target.configHost)) {
+    if (
+      target.configHost &&
+      !target.sshConfigFile &&
+      !mayUserSshConfigClaimAlias(target.configHost)
+    ) {
       options.aliasClaimedByConfig = false
     }
     if (this.controlMasterDisabled) {

@@ -16,6 +16,7 @@ import { recordSshSignInRequirement } from './ssh-sign-in-requirement'
 import { restoreManagedHostPortForwards } from '../../ssh/port-forwarding/ssh-managed-port-forward-restore'
 import { requestCredential } from './ssh-passphrase'
 import { broadcastSshState } from '../../ssh/application/ssh-renderer-broadcast'
+import { setSshHostServerStatus } from '../../ssh/host-server/ssh-host-server-status'
 
 function handleSshConnectionStateChange(targetId: string, state: SshConnectionState): void {
   if (state.status === 'connected') {
@@ -55,6 +56,18 @@ export function createSshConnectionCallbacks(): SshConnectionCallbacks {
       credentialRequestedForTarget.add(targetId)
       return requestCredential(targetId, kind, detail, echo, signal, abandoned, userAskpass)
     },
-    onStateChange: handleSshConnectionStateChange
+    onStateChange: handleSshConnectionStateChange,
+    onContainerSetup: (targetId, phase) => {
+      if (!connectInFlight.has(targetId)) {
+        return
+      }
+      setSshHostServerStatus(targetId, { kind: 'setting-up', phase })
+      broadcastSshState(targetId, {
+        targetId,
+        status: 'connecting',
+        error: null,
+        reconnectAttempt: 0
+      })
+    }
   }
 }

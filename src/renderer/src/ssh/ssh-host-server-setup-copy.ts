@@ -17,6 +17,18 @@ export function settingUpLabel(
   t: Translate = translate
 ): string {
   switch (phase) {
+    case 'installing-docker':
+      return t(
+        'auto.components.settings.sshHostServer.installingDocker',
+        'Installing Docker on {{host}}…',
+        { host }
+      )
+    case 'creating-container':
+      return t(
+        'auto.components.settings.sshHostServer.creatingContainer',
+        'Starting the container on {{host}}. The first time takes a few minutes…',
+        { host }
+      )
     case 'deploying':
       return t('auto.components.settings.sshHostServer.deploying', 'Setting up Orca on {{host}}…', {
         host

@@ -206,9 +206,13 @@ async function expandSiteInclude(pattern: string, baseDir: string): Promise<stri
 // Delegate Include/Match/wildcard resolution to OpenSSH rather than duplicate its rules.
 export async function resolveWithSshG(
   host: string,
-  { username, signal }: { username?: string; signal?: AbortSignal } = {}
+  {
+    username,
+    signal,
+    configFile
+  }: { username?: string; signal?: AbortSignal; configFile?: string } = {}
 ): Promise<SshResolvedConfig | null> {
-  const args = await sshGArgsForHost(host)
+  const args = configFile ? ['-F', configFile, '-G', '--', host] : await sshGArgsForHost(host)
   if (username) {
     const result = await launchSshG(['-l', username, ...args], signal)
     // OpenSSH refuses some usernames ssh2 accepts, such as `jo(e)`; only a refusal gets the host-only answer.

@@ -10,6 +10,11 @@ import type { SshConnectionStatus } from '#shared/remote-runtime/ssh/ssh-types'
 import { SshConnectionManager } from '../connection/ssh-connection-manager'
 import { clearSshCredentialDeclined } from './ssh-credential-decline'
 
+// The test's server stands for the container itself.
+vi.mock('../../containers/container-dial-target', () => ({
+  dialTargetInContainer: async (target: unknown) => target
+}))
+
 vi.mock(import('../config/ssh-g-config-resolution'), async (importOriginal) => ({
   ...(await importOriginal()),
   resolveWithSshG: async () => null

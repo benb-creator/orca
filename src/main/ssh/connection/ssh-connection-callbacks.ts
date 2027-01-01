@@ -1,10 +1,15 @@
-import type { SshConnectionState } from '../../../shared/remote-runtime/ssh/ssh-types'
+import type {
+  SshConnectionState,
+  SshContainerSetupPhase
+} from '../../../shared/remote-runtime/ssh/ssh-types'
 import type { UserAskpassRequest } from '../system-transport/user-askpass-helper'
 
 export type SshCredentialKind = 'passphrase' | 'password' | 'keyboard-interactive'
 
 export type SshConnectionCallbacks = {
   onStateChange: (targetId: string, state: SshConnectionState) => void
+  /** Before the connection: the machine gets Docker, then its container. Both can take minutes. */
+  onContainerSetup?: (targetId: string, phase: SshContainerSetupPhase) => void
   // Preserve RFC4256 echo flags so the UI hides secret challenge responses.
   onCredentialRequest?: (
     targetId: string,

@@ -74,7 +74,8 @@ export async function dialSsh(host: SshDialHost, connectGeneration: number): Pro
 
   const resolved = await resolveWithSshG(target.configHost || target.label, {
     username: explicitSshUsername(target),
-    signal
+    signal,
+    configFile: target.sshConfigFile
   }).catch(() => null)
   attempts.assertCurrent(connectGeneration)
   ssh2.useResolvedConfig(resolved)
