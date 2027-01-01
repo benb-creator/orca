@@ -15,7 +15,7 @@ import {
   type AgentStatusHooksSettings,
   isAgentStatusHooksEnabledForAgent
 } from '../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
-import { runsInContainer } from '../../containers/container-only'
+import { runsInOwnContainer } from '../../containers/container-only'
 import { errorMessage } from '../../../shared/errors/error-message'
 import { removePluginHookFiles } from './opencode-pi-plugin-hook-files'
 import { probeClaudeHookInstall } from '../../claude/hooks/windows-hook-files'
@@ -94,7 +94,7 @@ export function refreshManagedAgentHookScripts(
   options: RefreshOptions = {},
   settings: ManagedHookSettings = null
 ): Promise<void> {
-  return runsInContainer()
+  return runsInOwnContainer()
     ? serializeManagedAgentHookWork(settings, () => refreshScripts(options, settings))
     : Promise.resolve()
 }
@@ -135,7 +135,7 @@ export function installManagedAgentHooks(
   settings: ManagedHookSettings = null,
   options: InstallOptions = {}
 ): Promise<AgentHookInstallStatus[]> {
-  return runsInContainer()
+  return runsInOwnContainer()
     ? serializeManagedAgentHookWork(settings, () => installHooks(settings, options))
     : Promise.resolve([])
 }
@@ -313,7 +313,7 @@ export function applyAgentStatusHooksEnabled(
   settings: ManagedHookSettings = null,
   options: ApplyOptions = {}
 ): Promise<AgentHookInstallStatus[]> {
-  return runsInContainer()
+  return runsInOwnContainer()
     ? serializeManagedAgentHookWork(settings, () => applyHooks(enabled, settings, options))
     : Promise.resolve([])
 }

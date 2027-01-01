@@ -1,4 +1,4 @@
-import { runsInContainer } from '../../containers/container-only'
+import { runsInOwnContainer } from '../../containers/container-only'
 import type { CodexRuntimeHomeService } from '../../codex-accounts/runtime-home-service'
 import { isWslHostOrcadProcessAsync } from '../../wsl/filesystem/wsl-guest-windows-drive-path'
 import type { Store } from '../../persistence/loading-store/store'
@@ -92,7 +92,7 @@ export function startDesktopAgentHooks(host: {
   resolveCodexLaunchHome: () => string | null
 }): () => void {
   // Agents run only in containers, so their own folders on a real computer stay untouched.
-  if (!runsInContainer()) {
+  if (!runsInOwnContainer()) {
     return () => {}
   }
   const birthProof = ensureAgentHookBirthProof(host.store)

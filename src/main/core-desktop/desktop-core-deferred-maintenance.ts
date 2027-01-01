@@ -9,7 +9,7 @@ import { createWorkspaceCleanupRunnerGate } from '../workspaces/cleanup/workspac
 import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
 import { wslHostsServing } from '../wsl/host-lifecycle/wsl-host-gate'
 import { hasWslMoveJournalFiles } from '../startup/wsl-move-journal-probe'
-import { runsInContainer } from '../containers/container-only'
+import { runsInOwnContainer } from '../containers/container-only'
 import { afterAgentHookDecision } from '../agent-hooks/installation/agent-hook-host-settings'
 
 // Headless serve has no first window; timer fallback must still sweep trash.
@@ -107,7 +107,7 @@ export function scheduleDeferredMaintenance(
     })
   })
   // Defer noncritical plugin-file refresh past first paint. Agents run only in containers.
-  if (runsInContainer()) {
+  if (runsInOwnContainer()) {
     afterFirstWindow(() => {
       void import('../opencode/status-hooks/opencode-status-plugin-startup-refresh')
         .then(({ refreshInstalledOpenCodeStatusPlugins }) =>
@@ -168,7 +168,7 @@ export function startDeferredProviderSync(
 ): void {
   const { store, paths, native, registerCleanup } = deps
   void providerMaintenanceReady.then(async () => {
-    if (!runsInContainer()) {
+    if (!runsInOwnContainer()) {
       return
     }
     const [

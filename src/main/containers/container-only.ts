@@ -15,6 +15,11 @@ export function runsInContainer(): boolean {
   return runsHere
 }
 
+/** False in a container that the user made: the agents' settings there belong to the user. */
+export function runsInOwnContainer(): boolean {
+  return isTestWorker || existsSync(CONTAINER_MARKER_PATH)
+}
+
 /** Call before anything starts a coding agent or a terminal. */
 export function assertRunsInContainer(): void {
   if (!runsInContainer()) {
