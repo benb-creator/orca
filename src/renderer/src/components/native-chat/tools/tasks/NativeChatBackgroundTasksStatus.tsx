@@ -353,11 +353,6 @@ export function NativeChatBackgroundTasksStatus(liveProps: {
       visible={props.isVisible}
       incomplete={props.incomplete}
       unavailable={props.unavailable}
-      stopAll={
-        props.offersStopAll
-          ? { pending: props.stoppingAll, onStop: () => props.onStop() }
-          : undefined
-      }
       // Open or closed is the user's own choice, never part of the structure a gesture holds:
       // the toggle always reads and sets the live value.
       expanded={liveProps.expanded}

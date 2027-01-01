@@ -9,7 +9,6 @@ import { useStructuredSessionTaskStop } from '../tools/tasks/use-structured-sess
 import { useWorkerDockColdSeed } from '@/runtime/native-chat/orchestration/worker-dock-feed'
 import { NativeChatStructuredDock } from './NativeChatStructuredDock'
 import { useNativeChatOpenSubagent } from '@/lib/agent-session/navigation/native-chat-open-subagent'
-import { NativeChatStructuredSubagentStop } from './NativeChatStructuredSubagentStop'
 import { NativeChatSubagentSheetPromptSlot } from './NativeChatSubagentSheetLayer'
 import { nativeChatWorkerApprovalParty } from '../worker-approvals/NativeChatWorkerApprovals'
 
@@ -92,15 +91,6 @@ export function useStructuredNativeChatSubagents({
         controller.epoch === null
           ? null
           : `${sessionId}:${controller.epoch}:${controller.contextClear.clears}`,
-      stop:
-        openId === null ? undefined : (
-          <NativeChatStructuredSubagentStop
-            agentId={openId}
-            paneKey={paneKey}
-            backgroundTasks={controller.backgroundTasks}
-            stop={stop}
-          />
-        ),
       waiting: prompt === undefined ? undefined : (prompt.agentId ?? null)
     },
     /** Where an opened workflow agent is read from. */
