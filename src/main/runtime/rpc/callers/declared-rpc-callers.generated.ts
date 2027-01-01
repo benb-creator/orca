@@ -705,6 +705,8 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'chatMove.start': CALLERS_0,
   'chatMove.step': CALLERS_0,
   'chatMove.transfer': CALLERS_0,
+  'claudeSessions.end': CALLERS_0,
+  'claudeSessions.running': CALLERS_0,
   'clientWrite.answer': CALLERS_1,
   'clipboard.abortImageUpload': CALLERS_21,
   'clipboard.appendImageUploadChunk': CALLERS_21,

@@ -11,6 +11,7 @@ import type { ArtifactRpcResults } from './artifacts/artifact-rpc-results'
 import type { AutomationRpcResults } from './automations/automation-rpc-results'
 import type { BotRpcResults } from './bots-rpc-results'
 import type { BrowserRpcResults } from './browser/browser-rpc-results'
+import type { ClaudeSessionsRpcResults } from './claude-sessions/claude-sessions-rpc-results'
 import type { ClientSettingsRpcResults } from './client-ui/client-settings-rpc-results'
 import type { ClientUiRpcResults } from './client-ui/client-ui-rpc-results'
 import type { ClipboardRpcResults } from './clipboard/clipboard-rpc-results'
@@ -121,5 +122,6 @@ export type RpcResultByMethod = AccountRpcResults &
   WorkspaceCleanupRpcResults &
   WorkspaceLayoutRpcResults &
   WorkspacePortRpcResults &
+  ClaudeSessionsRpcResults &
   WorkspaceSpaceRpcResults &
   WorktreeRpcResults

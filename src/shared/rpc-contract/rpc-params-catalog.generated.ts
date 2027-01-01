@@ -478,6 +478,10 @@ import { ChatMoveCheckParams } from './chat-move/chat-move-check'
 import { ChatMoveStartParams, ChatMoveStep } from './chat-move/chat-move-start'
 import { ChatMoveTransferParams } from './chat-move/chat-move-transfer'
 import {
+  EndRunningClaudeSessionParams,
+  RunningClaudeSessionsParams
+} from './claude-sessions/claude-sessions-params'
+import {
   ClaimLegacyJournalRetirementParams,
   ClientEventsSubscribeParams,
   ClientEventsUnsubscribeParams
@@ -1957,6 +1961,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'chatMove.start': ChatMoveStartParams,
   'chatMove.step': ChatMoveStep,
   'chatMove.transfer': ChatMoveTransferParams,
+  'claudeSessions.end': EndRunningClaudeSessionParams,
+  'claudeSessions.running': RunningClaudeSessionsParams,
   'clientWrite.answer': ClientWriteAnswer,
   'clipboard.abortImageUpload': AbortImageUpload,
   'clipboard.appendImageUploadChunk': AppendImageUploadChunk,

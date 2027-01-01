@@ -52,6 +52,7 @@ import {
   AiVaultPrepareSessionResumeParams,
   AiVaultSessionTitlesParams
 } from '#shared/rpc-contract/ai-vault/ai-vault-params'
+import { assertClaudeSessionNotRunning } from '../../../../claude/running-sessions/running-claude-sessions'
 import { chatFolderNow } from '../../../../ai-vault/scope/moved-chat-folders'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 
@@ -218,6 +219,9 @@ export const AI_VAULT_METHODS = [
           ? tryEnsureStructuredAgentSessionHostForResume(ensureHost)
           : ensureHost())
         assertLegacyAiVaultResumeAllowed(args)
+      }
+      if (args.agent === 'claude' && args.sessionId && !args.fork) {
+        await assertClaudeSessionNotRunning(args.sessionId)
       }
       const copied = await copyStructuredChatConversation(args)
       if (copied) {

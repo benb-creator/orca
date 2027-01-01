@@ -44,6 +44,10 @@ const SERVICE_GROUPS = [
   ),
   group(['updater.'], async () => (await import('./updater/updater')).UPDATER_METHODS),
   group(['aiVault.'], async () => (await import('./history/ai-vault')).AI_VAULT_METHODS),
+  group(
+    ['claudeSessions.'],
+    async () => (await import('./claude-sessions/claude-sessions')).CLAUDE_SESSION_METHODS
+  ),
   group(['preflight.'], async () => (await import('./preflight/preflight')).PREFLIGHT_METHODS),
   group(
     ['workspacePorts.'],

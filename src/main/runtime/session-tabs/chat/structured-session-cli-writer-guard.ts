@@ -1,4 +1,5 @@
 import type { StructuredAgentId } from '#shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import { assertClaudeSessionNotRunning } from '../../../claude/running-sessions/running-claude-sessions'
 import { assertCliConversationWritersExited } from '../../agent-session/lifecycle/structured-agent-cli-writers'
 import type { AgentStatusIpcPayload } from '#shared/agent-status/contracts/agent-status-ipc-payload'
 import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
@@ -39,6 +40,9 @@ export class StructuredSessionCliWriterGuard {
       )
     ) {
       await this.assertAdoptionWritersExited(record.provider, key.id)
+    }
+    if (record.provider === 'claude' && key?.id) {
+      await assertClaudeSessionNotRunning(key.id)
     }
   }
 
