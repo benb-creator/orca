@@ -5,6 +5,7 @@ import { signalProcessTree } from '@orca/process-host/process-tree-termination'
 import type { WorkerThreadChildProcess } from '../worker-thread-child-process/worker-thread-child-stdin'
 import { windowsDiscovery } from '../worker-thread-child-process/windows-discovery'
 import { spawnProcess } from '@orca/process-host'
+import { onThisComputer } from '#shared/containers/container-marker'
 
 export function spawnShellProbe(
   program: string,
@@ -13,7 +14,7 @@ export function spawnShellProbe(
   detached: boolean,
   pathOnly = false
 ) {
-  const spec = { program, args, env }
+  const spec = { program, args, env: onThisComputer(env) }
   if (windowsDiscovery) {
     return windowsDiscovery.spawnShell(spec)
   }

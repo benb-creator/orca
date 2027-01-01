@@ -7,6 +7,7 @@ import {
 } from '../../daemon/launch/daemon-fd-closing-exec'
 import { packagedLinuxProviderExecPath } from '../../provider-process/provider-exec-path'
 import { envWithoutAppImageRuntime } from '../../pty/shell-startup/appimage-terminal-env'
+import { onThisComputer } from '#shared/containers/container-marker'
 
 // stdin reaches EOF when Electron tears down Node during quit, but Chromium may still hold profile
 // files such as the LevelDB and Cookies locks. So, like Electron's relauncher, also wait for this
@@ -68,7 +69,7 @@ function spawnRelaunchHelper(command: string[], env: NodeJS.ProcessEnv): boolean
       ],
       detached: true,
       stdio: ['pipe', 'ignore', 'ignore'],
-      env: envWithoutNodeChannelFd(env)
+      env: onThisComputer(envWithoutNodeChannelFd(env))
     })
     // An async spawn failure leaves pid undefined, which already reports false.
     helper.once('error', () => {})

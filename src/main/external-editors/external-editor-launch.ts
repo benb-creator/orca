@@ -31,6 +31,7 @@ import { findBundledEditorCli } from './editor-bundled-cli-paths'
 import { showWindowsGuiExecutableWindow } from './windows-gui-executable'
 import { waitForEditorStart } from './external-editor-start'
 import { getCmdExePath, getSpawnArgsForWindows } from '#shared/shell/launch/windows-batch-spawn'
+import { onThisComputer } from '#shared/containers/container-marker'
 
 export const EXTERNAL_EDITOR_CLI_COMMAND = 'code'
 const WINDOWS_CONSOLE_EDITORS = new Set(['nvim', 'vim'])
@@ -373,7 +374,9 @@ function startExternalEditorProcess(launchSpec: ExternalEditorLaunchSpec): Child
     detached: true,
     stdio: 'ignore',
     // AppImage exports ARGV0, APPDIR, and mount PATH entries that editor shells must not inherit.
-    env: process.platform === 'linux' ? envWithoutAppImageRuntime(process.env) : undefined
+    env: onThisComputer(
+      process.platform === 'linux' ? envWithoutAppImageRuntime(process.env) : process.env
+    )
   } as const
   if (launchSpec.kind === 'shell') {
     const { spawnCmd, spawnArgs, hideWindowsConsole, windowsVerbatimArguments } = launchSpec

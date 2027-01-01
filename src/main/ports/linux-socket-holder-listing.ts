@@ -7,6 +7,7 @@ import {
   PORT_SCAN_COMMAND_TIMEOUT_MS,
   PortScanCommandTimeoutError
 } from './port-scan-command-protocol'
+import { onThisComputer } from '#shared/containers/container-marker'
 
 // Worker-only. `exec` leaves one ls process (no pipeline) so a timeout or quit kill ends the whole listing; directory
 // arguments (one per process, not per fd) keep a busy machine under the exec argument limit.
@@ -111,7 +112,7 @@ export async function runLinuxSocketHolderListing(
     program: '/bin/sh',
     args: ['-c', LISTING_SCRIPT],
     // Only PATH: TIME_STYLE, QUOTING_STYLE and friends change GNU ls's layout and LC_ALL doesn't override them.
-    env: { PATH: process.env.PATH ?? '/usr/bin:/bin', LC_ALL: 'C' },
+    env: onThisComputer({ PATH: process.env.PATH ?? '/usr/bin:/bin', LC_ALL: 'C' }),
     stdio: ['ignore', 'pipe', 'ignore']
   })
   const spawnMs = Date.now() - startedAt

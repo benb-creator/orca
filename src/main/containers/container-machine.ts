@@ -5,6 +5,7 @@ import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import type { SshConnectionCallbacks } from '../ssh/connection/ssh-connection-callbacks'
 import { buildSshArgs } from '../ssh/system-transport/system-ssh-args'
 import { findSystemSshAsync } from '../ssh/system-transport/system-ssh-binary'
+import { onThisComputer } from '#shared/containers/container-marker'
 
 // Installing Docker and building the image both download hundreds of megabytes.
 const SCRIPT_TIMEOUT_MS = 30 * 60_000
@@ -30,6 +31,7 @@ export function openLocalMachine(signal: AbortSignal): ContainerMachine {
       runProcess({
         program: '/bin/sh',
         args: ['-c', script],
+        env: onThisComputer(),
         input,
         timeoutMs: SCRIPT_TIMEOUT_MS,
         signal

@@ -1,6 +1,7 @@
 import { spawnProcess } from '@orca/process-host'
 import type { ChildProcess } from 'node:child_process'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
+import { onThisComputer } from '#shared/containers/container-marker'
 
 // The pipe closes even on SIGKILL; a live/reused owner PID always vetoes cleanup.
 export const SCOPE_DEATH_WATCH_SCRIPT = `
@@ -66,7 +67,7 @@ export function startDaemonScopeDeathWatch(options: ScopeDeathWatchOptions): Chi
         unit,
         ownerFilePath ?? ''
       ],
-      env: systemctlEnv(),
+      env: onThisComputer(systemctlEnv()),
       detached: true,
       stdio: ['pipe', 'ignore', 'ignore']
     })

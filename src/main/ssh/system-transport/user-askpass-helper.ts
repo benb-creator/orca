@@ -1,4 +1,5 @@
 import { runProcess } from '@orca/process-host'
+import { onThisComputer } from '#shared/containers/container-marker'
 
 export type UserAskpassRequest = {
   helperPath: string
@@ -28,6 +29,7 @@ export async function runUserAskpass(
       // Like OpenSSH's execlp, sh also runs a script that has no #! line.
       program: '/bin/sh',
       args: ['-c', 'exec "$0" "$1"', helperPath, prompt],
+      env: onThisComputer(),
       timeoutMs: null,
       maxOutputBytes: MAX_ANSWER_BYTES,
       signal,

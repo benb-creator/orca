@@ -12,6 +12,7 @@ import {
   resolveLinuxFdClosingExec
 } from '../../daemon/launch/daemon-fd-closing-exec'
 import { resolveAppImageRuntimeIdentity } from '../../cli/appimage/appimage-runtime-identity'
+import { onThisComputer } from '#shared/containers/container-marker'
 
 // Chromium children and Node helpers exit within ms of main; 10s bounds a wedged one's mount hold.
 const HELPER_EXIT_DEADLINE_TICKS = 100
@@ -244,7 +245,7 @@ export function installAppImageMountExit(): Promise<void> {
         args: fdClosingExec ? [...FD_CLOSING_EXEC_ARGS, '/bin/sh', ...shArgs] : shArgs,
         cwd: '/',
         // AppRun points PATH and LD_LIBRARY_PATH into the mount this watcher must not depend on.
-        env: { PATH: '/usr/bin:/bin' },
+        env: onThisComputer({ PATH: '/usr/bin:/bin' }),
         detached: true,
         // Keepalive pipe on fd 0 when wrapped so --exec-without-inherited-fds closes all fds >= 3.
         stdio: fdClosingExec

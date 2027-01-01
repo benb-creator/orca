@@ -10,6 +10,7 @@ import type { SshResolvedConfig } from '../config/ssh-g-config-resolution'
 import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { isOpenSshConfigBackedTarget } from './system-ssh-args'
 import { createSystemSshEnv } from './system-ssh-env'
+import { onThisComputer } from '#shared/containers/container-marker'
 
 // Normalize ProxyJump/jumpHost to the ProxyCommand equivalent so ssh2 has one proxy transport path.
 type EffectiveProxy =
@@ -113,7 +114,7 @@ export function spawnProxyCommand(
             stdio: ['pipe', 'pipe', 'pipe'],
             windowsHide: true,
             windowsVerbatimArguments: shell.windowsVerbatimArguments,
-            env: createSystemSshEnv()
+            env: onThisComputer(createSystemSshEnv())
           })
         })()
 

@@ -17,6 +17,7 @@ import {
   withLaunchPath
 } from './hydrate-shell-path'
 import { SHELL_BOOKKEEPING_VARIABLES } from './shell-bookkeeping-variables'
+import { ON_THIS_COMPUTER_VARIABLE } from '#shared/containers/container-marker'
 import { shellProbeDetached } from './shell-path-probe'
 import {
   keepOrcaPathEntries,
@@ -194,6 +195,8 @@ function spawnShellAndReadEnvironment(
     const lifetime = bindShellProbeLifetime(child)
     const settle = (value: NodeJS.ProcessEnv | null): void => {
       settled = true
+      // What Orca starts later must not inherit this shell's permission.
+      delete value?.[ON_THIS_COMPUTER_VARIABLE]
       if (value && !hadProbeMarker) {
         delete value[PROBE_MARKER_ENV_VAR]
       }

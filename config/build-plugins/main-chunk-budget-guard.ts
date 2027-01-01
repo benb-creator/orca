@@ -1,4 +1,5 @@
 import type { Plugin, Rollup } from 'vite'
+import { createComputerProgramGuardBanner } from './computer-program-guard-banner'
 import { assertIntegrationsChunkIsolated } from './main-chunk-integrations-guard'
 import {
   assertBrowserHubInLazyBrowserChunk,
@@ -319,7 +320,9 @@ export function createMainChunkBudgetGuardPlugin(): Plugin {
             continue
           }
           const workerBytes = collectChunkClosure(workerEntry, byFileName, false).reduce(
-            (sum, chunk) => sum + Buffer.byteLength(chunk.code, 'utf8'),
+            (sum, chunk) =>
+              sum +
+              Buffer.byteLength(chunk.code.replace(createComputerProgramGuardBanner(), ''), 'utf8'),
             0
           )
           if (workerBytes > budgetBytes) {
