@@ -173,6 +173,21 @@ export function VoiceDictationSettings(props: VoiceDictationSettingsProps): Reac
         checked={voiceSettings.handsFree === true}
         onChange={() => onUpdateVoiceSettings({ handsFree: !voiceSettings.handsFree })}
       />
+      {voiceSettings.handsFree ? (
+        <SettingsSwitchRow
+          label={t('components.settings.voice.handsFree.correctionLabel', 'Correct by meaning')}
+          description={t(
+            'components.settings.voice.handsFree.correctionDescription',
+            "The chat's own agent corrects misheard words, using your message and the chat. Only for chats that run in a container."
+          )}
+          checked={voiceSettings.handsFreeCorrection !== false}
+          onChange={() =>
+            onUpdateVoiceSettings({
+              handsFreeCorrection: voiceSettings.handsFreeCorrection === false
+            })
+          }
+        />
+      ) : null}
     </SettingsGroup>
   )
 }

@@ -12,6 +12,8 @@ export type SpeechRpcResults = {
     dictationId: string
     audioLimitReached?: true
   } & Partial<DictationTranscriptSnapshot>
+  /** Null when the agent gave no correction. */
+  'speech.dictation.correct': { text: string | null }
   'speech.dictation.finish': { dictationId: string; text: string }
   'speech.openAiKey.clear': OpenAiSpeechKeyStatus
   'speech.openAiKey.set': OpenAiSpeechKeyStatus

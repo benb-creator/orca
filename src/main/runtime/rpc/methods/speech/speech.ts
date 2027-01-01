@@ -1,6 +1,7 @@
 import { defineMethod } from '../../core'
 import {
   DictationChunk,
+  DictationCorrect,
   DictationHandle,
   DictationSetup,
   DictationStart,
@@ -10,6 +11,7 @@ import {
   SpeechSetupRead
 } from '#shared/rpc-contract/speech/speech-params'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
+import type { ResolvedSourceControlAiGenerationParams } from '#shared/source-control/ai/source-control-ai-operation-resolution'
 
 export const SPEECH_METHODS = [
   defineMethod({
@@ -83,6 +85,19 @@ export const SPEECH_METHODS = [
       { runtime, clientId }
     ): Promise<RpcResultByMethod['speech.dictation.finish']> =>
       runtime.finishMobileDictation({ ...params, clientId })
+  }),
+  defineMethod({
+    name: 'speech.dictation.correct',
+    requires: ['accounts'],
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: DictationCorrect,
+    handler: async (params, { runtime }): Promise<RpcResultByMethod['speech.dictation.correct']> =>
+      runtime.correctDictation({
+        prompt: params.prompt,
+        params: params.sourceControlAiResolvedParams as ResolvedSourceControlAiGenerationParams
+      })
   }),
   defineMethod({
     name: 'speech.dictation.cancel',

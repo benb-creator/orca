@@ -207,6 +207,19 @@ export class RuntimeMobileDictationController {
     }
   }
 
+  /** Runs the chat's agent on this host to correct dictated words by meaning. */
+  async correct(
+    request: NonNullable<Parameters<typeof cleanUpDictatedText>[0]['request']>,
+    agentEnv?: CommitMessageAgentEnvironmentResolvers
+  ): Promise<{ text: string | null }> {
+    const store = this.requireStore()
+    const corrected = await cleanUpDictatedText(
+      { text: request.prompt, terms: [], request },
+      { getSettings: () => store.getSettings(), getAgentEnvResolvers: () => agentEnv }
+    )
+    return { text: corrected.status === 'cleaned' ? corrected.text : null }
+  }
+
   async cancel(params: {
     dictationId: string
     clientId?: string

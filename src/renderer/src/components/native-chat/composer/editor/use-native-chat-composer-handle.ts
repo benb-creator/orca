@@ -30,6 +30,7 @@ export function useNativeChatComposerHandle(
   const {
     insertTypedText,
     replaceText,
+    correctText,
     appendText: appendPlainText,
     acceptsText,
     insertPastedText,
@@ -105,6 +106,7 @@ export function useNativeChatComposerHandle(
       stop: args.stop,
       insertTypedText,
       replaceText,
+      correctText,
       insertPastedText: insertPastedTextOrFile,
       acceptsText,
       appendText,
@@ -121,6 +123,7 @@ export function useNativeChatComposerHandle(
       args.stop,
       insertTypedText,
       replaceText,
+      correctText,
       insertPastedTextOrFile,
       acceptsText,
       appendText,

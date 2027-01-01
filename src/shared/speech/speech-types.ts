@@ -137,6 +137,8 @@ export type VoiceSettings = {
   stopAfterSilenceSeconds?: number | null
   /** Chats listen by themselves while the user is in them; Enter or Send sends. Absent = off. */
   handsFree?: boolean
+  /** The chat's own agent corrects hands-free dictation by meaning, where the chat runs. Absent = on. */
+  handsFreeCorrection?: boolean
   /** 'off' keeps on-device recognition on the CPU, for machines whose GPU driver hard-crashes. Absent = 'auto'. */
   speechGpu?: SpeechGpuMode
   /** Personal dictionary, used in every repo; each repo adds its own Repo.dictationTerms. */

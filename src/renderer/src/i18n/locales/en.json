@@ -26919,7 +26919,9 @@
         "localOnlyNotice": "Dictate in any pane on this computer. {{host}} keeps its own settings.",
         "handsFree": {
           "label": "Hands-free in chats",
-          "description": "Listens in the chat you are in. Press Enter or Send to send. The microphone in the message box switches it too."
+          "description": "Listens in the chat you are in. Press Enter or Send to send. The microphone in the message box switches it too.",
+          "correctionLabel": "Correct by meaning",
+          "correctionDescription": "The chat's own agent corrects misheard words, using your message and the chat. Only for chats that run in a container."
         }
       },
       "advanced": {

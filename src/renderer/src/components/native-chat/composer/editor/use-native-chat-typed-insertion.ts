@@ -29,6 +29,7 @@ export function useNativeChatTypedInsertion(args: {
 }): {
   insertTypedText: (text: string, options?: { dictated?: boolean }) => boolean
   replaceText: (from: number, to: number, text: string) => void
+  correctText: (shown: string, from: number, to: number, text: string) => boolean
   appendText: (text: string) => void
   acceptsText: () => boolean
   insertPastedText: (text: string) => boolean
@@ -103,6 +104,26 @@ export function useNativeChatTypedInsertion(args: {
     [showDraft, usableInput]
   )
 
+  const correctText = useCallback(
+    (shown: string, from: number, to: number, text: string): boolean => {
+      const textarea = usableInput()
+      if (!textarea || isComposing() || textarea.value !== shown) {
+        return false
+      }
+      const kept = (offset: number): number =>
+        offset >= to ? offset + text.length - (to - from) : Math.min(offset, from + text.length)
+      const start = kept(textarea.selectionStart ?? shown.length)
+      const end = kept(textarea.selectionEnd ?? shown.length)
+      const next = `${shown.slice(0, from)}${text}${shown.slice(to)}`
+      setDraft(next)
+      textarea.value = next
+      textarea.setSelectionRange(start, end)
+      setCaret(end)
+      return true
+    },
+    [isComposing, setCaret, setDraft, usableInput]
+  )
+
   const appendText = useCallback(
     (text: string): void => {
       const textarea = usableInput()
@@ -144,6 +165,7 @@ export function useNativeChatTypedInsertion(args: {
   return {
     insertTypedText,
     replaceText,
+    correctText,
     appendText,
     acceptsText,
     insertPastedText,

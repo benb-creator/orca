@@ -1,6 +1,7 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { OptionalString, requiredString } from '../rpc-param-primitives'
+import { ResolvedSourceControlAiGenerationParams } from '../source-control/git-params'
 
 const AUDIO_BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/
 
@@ -58,6 +59,19 @@ export const DictationChunk = lazyZodSchema(() =>
 export const DictationHandle = lazyZodSchema(() =>
   z.object({
     dictationId: requiredString('Missing dictation ID')
+  })
+)
+
+/** A message of a few pages with its chat context; anything far longer isn't dictation. */
+const MAX_DICTATION_CORRECTION_CHARS = 100_000
+
+export const DictationCorrect = lazyZodSchema(() =>
+  z.object({
+    prompt: requiredString('Missing prompt').refine(
+      (value) => value.length <= MAX_DICTATION_CORRECTION_CHARS,
+      'Dictated text is too long to correct'
+    ),
+    sourceControlAiResolvedParams: ResolvedSourceControlAiGenerationParams
   })
 )
 

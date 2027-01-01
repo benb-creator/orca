@@ -13,6 +13,8 @@ export type NativeChatComposerHandle = {
   insertTypedText: (text: string, options?: { dictated?: boolean }) => boolean
   /** Puts `text` in place of these offsets, with the caret after it. */
   replaceText?: (from: number, to: number, text: string) => void
+  /** Puts `text` in place of these offsets only while the box still shows `shown`; caret and focus stay where the user has them. */
+  correctText?: (shown: string, from: number, to: number, text: string) => boolean
   insertPastedText?: (text: string) => boolean
   /** Whether the input is there and enabled, so text given to it lands. */
   acceptsText: () => boolean

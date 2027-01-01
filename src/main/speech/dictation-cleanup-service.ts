@@ -4,12 +4,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   DICTATION_CLEANUP_TIMEOUT_MS,
+  DICTATION_CORRECTION_TIMEOUT_MS,
   isDictationCleanupOn,
   type DictationCleanupResult
 } from '#shared/speech/dictation/dictation-cleanup'
 import type { DictationTerm } from '#shared/speech/dictation/dictation-dictionary'
 import type { UiLanguage } from '#shared/i18n/ui-language'
 import type { VoiceSettings } from '#shared/speech/speech-types'
+import type { ResolvedSourceControlAiGenerationParams } from '#shared/source-control/ai/source-control-ai-operation-resolution'
 import { getCommitMessageModel } from '#shared/source-control/ai/generation/commit-message-agent-spec'
 import {
   prepareLocalCommitMessageAgentEnv,
@@ -47,11 +49,23 @@ const cleanupFolder = (): string => join(tmpdir(), 'orca-dictation-cleanup')
 /** Runs the user's agent on dictated text, on this computer, in an empty folder of its own. */
 export async function cleanUpDictatedText(
   /** `modelId`: the model the text was dictated with, when it isn't the stored one. */
-  input: { text: string; terms: readonly DictationTerm[]; requestId?: string; modelId?: string },
+  input: {
+    text: string
+    terms: readonly DictationTerm[]
+    requestId?: string
+    modelId?: string
+    /** A desktop's own correction prompt and agent, used instead of this host's settings. */
+    request?: { prompt: string; params: ResolvedSourceControlAiGenerationParams }
+  },
   deps: DictationCleanupDeps
 ): Promise<DictationCleanupResult> {
   const settings = deps.getSettings()
-  if (!input.text.trim() || !isDictationCleanupOn(settings) || isCloudVoiceBlockedByTeam()) {
+  const { request } = input
+  if (
+    !input.text.trim() ||
+    (!request && !isDictationCleanupOn(settings)) ||
+    isCloudVoiceBlockedByTeam()
+  ) {
     return { status: 'off' }
   }
   const startedAt = Date.now()
@@ -69,13 +83,18 @@ export async function cleanUpDictatedText(
     stop.resolve(reason)
     cancelLocalGeneration('dictation-cleanup', cwd, laneId)
   }
-  const timer = setTimeout(() => requestStop('timed-out'), DICTATION_CLEANUP_TIMEOUT_MS)
+  const timer = setTimeout(
+    () => requestStop('timed-out'),
+    request ? DICTATION_CORRECTION_TIMEOUT_MS : DICTATION_CLEANUP_TIMEOUT_MS
+  )
   const skip = (): void => requestStop('canceled')
   if (input.requestId) {
     skipsByRequest.set(input.requestId, skip)
   }
   try {
-    const resolved = resolveTextGenerationParams(settings, undefined, 'dictationCleanup')
+    const resolved = request
+      ? { ok: true as const, params: request.params }
+      : resolveTextGenerationParams(settings, undefined, 'dictationCleanup')
     if (!resolved.ok) {
       return {
         status: 'failed',
@@ -113,6 +132,7 @@ export async function cleanUpDictatedText(
         }
         const generation = generateDictationCleanup({
           text: input.text,
+          prompt: request?.prompt,
           voice: settings.voice,
           terms: input.terms,
           params,
@@ -122,6 +142,7 @@ export async function cleanUpDictatedText(
         })
         // Cleanup can return Simplified even when the original transcript was Traditional.
         const converter =
+          !request &&
           settings.voice &&
           dictationConverterFor(getCatalogModel(input.modelId || settings.voice.sttModel), {
             ...settings.voice,

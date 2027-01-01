@@ -21,7 +21,10 @@ export type DictationTranscriptDelivery = ((
 }
 
 /** One session's finals, inserted in order; text that can't land goes to the clipboard so it isn't lost. With `hold`, finals wait for AI cleanup and land together. */
-export function createDictationTranscriptDelivery(hold = false): DictationTranscriptDelivery {
+export function createDictationTranscriptDelivery(
+  hold = false,
+  insertInto: typeof insertText = insertText
+): DictationTranscriptDelivery {
   let lastLanded = ''
   let allLanded = ''
   let missed = ''
@@ -31,7 +34,7 @@ export function createDictationTranscriptDelivery(hold = false): DictationTransc
   let heldTarget: DictationInsertionTarget | null = null
   const insert = (text: string, target: DictationInsertionTarget | null): void => {
     queue = queue.then(async () => {
-      const landed = target ? await insertText(text, target, lastLanded).catch(() => false) : false
+      const landed = target ? await insertInto(text, target, lastLanded).catch(() => false) : false
       if (landed) {
         lastLanded = text
         allLanded = appendDictationText(allLanded, text)

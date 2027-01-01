@@ -9,6 +9,7 @@ import {
   type DictationComposerTarget
 } from '@/store/slices/dictation/dictation-composer-registry'
 import { useHandsFreeDictation } from './use-hands-free-dictation'
+import { correctedInsertion, hasWordsToLand } from './hands-free-correction'
 import { captureDictationContext } from './dictation-context'
 import { dictationPillAnchorFor, type DictationPillAnchor } from './dictation-pill-anchor'
 import {
@@ -108,6 +109,7 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
       handsFreeChat() !== null &&
       !speechPending &&
       !tentative.trim() &&
+      !hasWordsToLand() &&
       getLastSpeechAt() <= lastFinalAtRef.current
     )
   }, [handsFreeChat, getLastSpeechAt])
@@ -278,7 +280,9 @@ export function DictationController({ onFirstRunEnd }: { onFirstRunEnd?: () => v
         return
       }
       const isCurrent = (): boolean => sessionRef.current.run === run
-      const deliver = createDictationTranscriptDelivery(!chat && shouldHoldForCleanup())
+      const deliver = chat
+        ? createDictationTranscriptDelivery(false, correctedInsertion(chat, context))
+        : createDictationTranscriptDelivery(shouldHoldForCleanup())
       const kept = createDictationKeptRecording(insertionTarget, deliver, context)
       deliverRef.current = (text) => deliver(text, kept.target)
       keptRef.current = kept

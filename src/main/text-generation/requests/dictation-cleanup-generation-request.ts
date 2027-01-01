@@ -21,6 +21,8 @@ type GenerateDictationCleanupResult =
 
 export async function generateDictationCleanup(input: {
   text: string
+  /** A ready prompt, sent instead of the cleanup instructions for `text`. */
+  prompt?: string
   voice: VoiceSettings | undefined
   terms: readonly DictationTerm[]
   params: ResolvedSourceControlAiGenerationParams
@@ -28,7 +30,7 @@ export async function generateDictationCleanup(input: {
   /** Read again right before the agent starts, so a rule that arrives meanwhile stops it. */
   shouldExecute?: () => boolean
 }): Promise<GenerateDictationCleanupResult> {
-  const basePrompt = buildDictationCleanupPrompt(input)
+  const basePrompt = input.prompt ?? buildDictationCleanupPrompt(input)
   const result = await runGenerationRequest({
     params: input.params,
     prompt: renderSourceControlActionCommandTemplate(

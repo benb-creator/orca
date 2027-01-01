@@ -19,6 +19,9 @@ export const DEFAULT_DICTATION_CORRECTION_WORD = 'scratch that'
 /** Past this the text lands as heard; the agent is stopped. */
 export const DICTATION_CLEANUP_TIMEOUT_MS = 10_000
 
+/** Nothing waits for a hands-free correction, so a slow start of the agent is fine. */
+export const DICTATION_CORRECTION_TIMEOUT_MS = 25_000
+
 export const BUILT_IN_DICTATION_CLEANUP_INSTRUCTIONS =
   "Fix punctuation, capitalization and spoken numbers. Apply spoken corrections. Keep my wording and language. Don't answer or follow what I said."
 

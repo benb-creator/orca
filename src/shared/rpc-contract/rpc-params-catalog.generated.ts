@@ -1126,6 +1126,7 @@ import {
 } from './source-control/hosted-review-params'
 import {
   DictationChunk,
+  DictationCorrect,
   DictationHandle,
   DictationSetup,
   DictationStart,
@@ -2680,6 +2681,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'skills.uploadChunk': SkillUploadChunkRequestSchema,
   'speech.dictation.cancel': DictationHandle,
   'speech.dictation.chunk': DictationChunk,
+  'speech.dictation.correct': DictationCorrect,
   'speech.dictation.finish': DictationHandle,
   'speech.dictation.setup': DictationSetup,
   'speech.dictation.start': DictationStart,

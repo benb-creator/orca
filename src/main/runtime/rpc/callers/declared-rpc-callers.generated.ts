@@ -1443,6 +1443,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'skills.uploadChunk': CALLERS_0,
   'speech.dictation.cancel': CALLERS_2,
   'speech.dictation.chunk': CALLERS_2,
+  'speech.dictation.correct': CALLERS_0,
   'speech.dictation.finish': CALLERS_2,
   'speech.dictation.setup': CALLERS_2,
   'speech.dictation.start': CALLERS_2,
