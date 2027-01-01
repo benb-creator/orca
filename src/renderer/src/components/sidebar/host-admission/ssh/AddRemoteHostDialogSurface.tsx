@@ -25,6 +25,7 @@ import {
 } from './add-remote-host-ssh-actions'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { runWithFinally } from '@/lib/run-with-finally'
+import { connectSshHost } from '@/ssh/connect-ssh-host'
 import { appStoreActions } from '@/store/actions'
 
 export type AddRemoteHostMode = 'ssh' | 'server' | 'wsl'
@@ -34,6 +35,8 @@ export type AddRemoteHostDialogProps = {
   onOpenChange: (mode: AddRemoteHostMode | null) => void
   /** Mode 'wsl': the distro picked before the dialog opened. */
   wslDistro?: string
+  /** The new host is already connecting. */
+  onSshHostAdded?: (targetId: string) => void
   onCloseAutoFocus?: React.ComponentProps<typeof DialogContent>['onCloseAutoFocus']
 }
 
@@ -43,6 +46,7 @@ export function AddRemoteHostDialog({
   mode,
   onOpenChange,
   wslDistro,
+  onSshHostAdded,
   onCloseAutoFocus
 }: AddRemoteHostDialogProps): React.JSX.Element {
   const t = useTranslate()
@@ -126,7 +130,11 @@ export function AddRemoteHostDialog({
           ssh: window.api.ssh,
           recordSshRepoReadoptions,
           setSshTargetsMetadata,
-          recordFeatureInteraction
+          recordFeatureInteraction,
+          onAdded: (targetId) => {
+            void connectSshHost(targetId)
+            onSshHostAdded?.(targetId)
+          }
         })
         if (typeof outcome === 'object') {
           report(outcome)

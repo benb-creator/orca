@@ -45,18 +45,20 @@ export async function saveNewSshHostFromForm<T extends SshTargetIdentity>({
   ssh,
   recordSshRepoReadoptions,
   setSshTargetsMetadata,
-  recordFeatureInteraction
+  recordFeatureInteraction,
+  onAdded
 }: {
   form: EditingTarget
   ssh: {
     listTargets: () => Promise<T[]>
     addTarget: (args: {
       target: SshTargetCreateInput
-    }) => Promise<{ repoReadoptions: SshRepoReadoption[] }>
+    }) => Promise<{ target: { id: string }; repoReadoptions: SshRepoReadoption[] }>
   }
   recordSshRepoReadoptions: (readoptions: readonly SshRepoReadoption[]) => void
   setSshTargetsMetadata: (targets: T[]) => void
   recordFeatureInteraction: (feature: 'ssh') => void
+  onAdded?: (targetId: string) => void
 }): Promise<'saved' | SshFieldError | 'failed'> {
   const form = readPastedSshCommand(draft)
   const { host, configHost, username, port } = getSshTargetDraftConnectionFields(form)
@@ -126,6 +128,7 @@ export async function saveNewSshHostFromForm<T extends SshTargetIdentity>({
     toast.success(
       translate('auto.components.sidebar.AddRemoteHostDialog.sshSaved', 'SSH host added.')
     )
+    onAdded?.(result.target.id)
     return 'saved'
   } catch (error) {
     toast.error(

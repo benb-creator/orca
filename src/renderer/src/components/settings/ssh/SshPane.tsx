@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { toastSshConnectFailure } from '@/ssh/ssh-connect-failure-toast'
+import { connectSshHost } from '@/ssh/connect-ssh-host'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { SshTargetList } from './targets/SshTargetList'
 import { SshTargetsEmptyState } from './targets/SshTargetsEmptyState'
@@ -40,8 +40,16 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useSshAddTargetIntent } from './targets/use-ssh-add-target-intent'
 import { syncSshConfigTargetsPassively } from '../../../runtime/hosts/ssh/ssh-config-passive-sync'
-import type { SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
+import type { SshConnectionState, SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
 import { appStoreActions } from '@/store/actions'
+
+function hasFailedToConnect(state: SshConnectionState | undefined): boolean {
+  return (
+    state?.status === 'error' ||
+    state?.status === 'auth-failed' ||
+    state?.status === 'reconnection-failed'
+  )
+}
 
 type SshPaneProps = { addTargetIntentSignal?: number }
 
@@ -136,11 +144,16 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
     setSaving(true)
 
     try {
+      // A new host is there to be used, and a change to one that failed is meant to mend it.
       if (editingId) {
         await window.api.ssh.updateTarget({ id: editingId, updates: payload.updates })
+        if (hasFailedToConnect(sshConnectionStates.get(editingId))) {
+          void connectSshHost(editingId)
+        }
       } else {
         const result = await window.api.ssh.addTarget({ target: payload.target })
         useAppStore.getState().recordSshRepoReadoptions(result.repoReadoptions)
+        void connectSshHost(result.target.id)
       }
       recordFeatureInteraction('ssh')
       if (!mountedRef.current) {
@@ -229,16 +242,8 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
   }
 
   const handleConnect = async (targetId: string): Promise<void> => {
-    try {
-      await window.api.ssh.connect({ targetId })
-      recordFeatureInteraction('ssh')
-    } catch (err) {
-      toastSshConnectFailure(
-        targetId,
-        err,
-        t('auto.components.settings.SshPane.e95d5ae10e', 'Connection failed')
-      )
-    }
+    recordFeatureInteraction('ssh')
+    await connectSshHost(targetId)
   }
 
   const handleDisconnect = async (targetId: string): Promise<void> => {
