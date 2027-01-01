@@ -30,6 +30,8 @@ import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outsid
 type SshTargetFormProps = {
   open: boolean
   editingId: string | null
+  /** Opens with the name selected, for "Rename…". */
+  startsWithName: boolean
   form: EditingTarget
   saving: boolean
   onFormChange: (updater: (prev: EditingTarget) => EditingTarget) => void
@@ -51,6 +53,7 @@ function editingEndpointSummary(form: EditingTarget): string {
 export function SshTargetForm({
   open,
   editingId,
+  startsWithName,
   form,
   saving,
   onFormChange,
@@ -166,11 +169,13 @@ export function SshTargetForm({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="ssh-target-label">
-                  {t('auto.components.settings.SshTargetForm.298de87a88', 'Label')}
+                  {t('auto.components.settings.SshTargetForm.298de87a88', 'Name')}
                 </Label>
                 <Input
                   id="ssh-target-label"
                   value={form.label}
+                  autoFocus={startsWithName}
+                  onFocus={startsWithName ? (e) => e.target.select() : undefined}
                   onChange={(e) => onFormChange((f) => ({ ...f, label: e.target.value }))}
                   placeholder={t('auto.components.settings.SshTargetForm.bc9854a353', 'My server')}
                 />
@@ -183,7 +188,7 @@ export function SshTargetForm({
                   id="ssh-target-host"
                   {...hostError.props}
                   value={form.host}
-                  autoFocus
+                  autoFocus={!startsWithName}
                   onChange={(e) => onFormChange((f) => ({ ...f, host: e.target.value }))}
                   onBlur={(e) => {
                     onFormChange(applySshHostInput)

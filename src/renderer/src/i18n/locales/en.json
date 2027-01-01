@@ -12703,6 +12703,7 @@
           "orcaServer": "Orca server",
           "moreActions": "More actions for {{label}}",
           "testConnection": "Test connection",
+          "rename": "Rename…",
           "edit": "Edit…",
           "remove": "Remove…"
         },
@@ -12734,7 +12735,7 @@
           "dc1dc52aaa": "Username",
           "2ee9bcd2e8": "server, deploy@server:2222, ssh://server",
           "ce370ce674": "Host or alias *",
-          "298de87a88": "Label",
+          "298de87a88": "Name",
           "8c922dffba": "Reuse SSH connection for faster setup",
           "53e9aabfc0": "Uses OpenSSH multiplexing when available. Turn off for hosts with custom SSH restrictions.",
           "proxyConnectionReuse": "Reuse one proxy connection",

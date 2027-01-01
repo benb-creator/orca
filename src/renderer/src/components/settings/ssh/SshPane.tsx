@@ -61,6 +61,7 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [startsWithName, setStartsWithName] = useState(false)
   const [form, setForm] = useState<EditingTarget>(EMPTY_FORM)
   // Guard both clicks and Enter so one draft cannot create duplicate writes.
   const [saving, setSaving] = useState(false)
@@ -131,6 +132,7 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
   const openAddTargetForm = useCallback((): void => {
     // Composer deep-links open the existing add form.
     setEditingId(null)
+    setStartsWithName(false)
     setForm(EMPTY_FORM)
     setShowForm(true)
   }, [])
@@ -235,8 +237,9 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
     requestSingleRemove: requestRemoveTarget
   })
 
-  const handleEdit = (target: SshTarget): void => {
+  const handleEdit = (target: SshTarget, startsWith?: 'name'): void => {
     setEditingId(target.id)
+    setStartsWithName(startsWith === 'name')
     setForm(getEditingTargetForSshTarget(target))
     setShowForm(true)
   }
@@ -345,6 +348,7 @@ export function SshPane({ addTargetIntentSignal }: SshPaneProps): React.JSX.Elem
       <SshTargetForm
         open={showForm}
         editingId={editingId}
+        startsWithName={startsWithName}
         form={form}
         saving={saving}
         onFormChange={setForm}

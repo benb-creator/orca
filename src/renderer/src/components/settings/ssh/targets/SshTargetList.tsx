@@ -28,7 +28,7 @@ type SshTargetListProps = {
   onConnect: (targetId: string) => void | Promise<void>
   onDisconnect: (targetId: string) => void | Promise<void>
   onTest: (target: SshTarget) => Promise<void>
-  onEdit: (target: SshTarget) => void
+  onEdit: (target: SshTarget, startsWith?: 'name') => void
   onRemove: (target: SshTarget) => void
   onServerChanged: () => void
 }

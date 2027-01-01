@@ -12689,6 +12689,7 @@
           "orcaServer": "Orca-Server",
           "moreActions": "Weitere Aktionen für {{label}}",
           "testConnection": "Verbindung testen",
+          "rename": "Umbenennen…",
           "edit": "Bearbeiten…",
           "remove": "Entfernen…"
         },
@@ -12720,7 +12721,7 @@
           "dc1dc52aaa": "Benutzername",
           "2ee9bcd2e8": "server, deploy@server:2222, ssh://server",
           "ce370ce674": "Host oder Alias *",
-          "298de87a88": "Bezeichnung",
+          "298de87a88": "Name",
           "8c922dffba": "SSH-Verbindung für eine schnellere Einrichtung wiederverwenden",
           "53e9aabfc0": "Verwendet OpenSSH-Multiplexing, sofern verfügbar. Für Hosts mit individuellen SSH-Einschränkungen deaktivieren.",
           "proxyConnectionReuse": "Eine Proxy-Verbindung wiederverwenden",

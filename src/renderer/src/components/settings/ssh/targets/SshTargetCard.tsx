@@ -1,5 +1,13 @@
 import { useCallback, useRef, useState } from 'react'
-import { Check, Loader2, MoreHorizontal, Pencil, PlugZap, Trash2 } from 'lucide-react'
+import {
+  Check,
+  Loader2,
+  MoreHorizontal,
+  Pencil,
+  PlugZap,
+  TextCursorInput,
+  Trash2
+} from 'lucide-react'
 import type {
   SshConnectionState,
   SshConnectionStatus,
@@ -85,7 +93,7 @@ type SshTargetCardProps = {
   onConnect: (targetId: string) => void | Promise<void>
   onDisconnect: (targetId: string) => void | Promise<void>
   onTest: (target: SshTarget) => Promise<void>
-  onEdit: (target: SshTarget) => void
+  onEdit: (target: SshTarget, startsWith?: 'name') => void
   onRemove: (targetId: string) => void
   onServerChanged?: () => void
 }
@@ -294,6 +302,13 @@ export function SshTargetCard({
             >
               <PlugZap />
               {t('auto.components.settings.SshTargetCard.testConnection', 'Test connection')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={hasActionInFlight}
+              onSelect={() => onEdit(target, 'name')}
+            >
+              <TextCursorInput />
+              {t('auto.components.settings.SshTargetCard.rename', 'Rename…')}
             </DropdownMenuItem>
             <DropdownMenuItem disabled={hasActionInFlight} onSelect={() => onEdit(target)}>
               <Pencil />
