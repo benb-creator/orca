@@ -9,6 +9,7 @@ import {
 } from '../../../../claude/running-sessions/running-claude-sessions'
 import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { listStructuredProviderSessionOwnership } from '../../../../native-chat/agent-session-wire/host/structured-provider-session-ownership'
+import { adoptClaudeSessionName } from '../../../agent-session/naming/claude-session-name-adoption'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { defineMethod } from '../../core'
 
@@ -40,6 +41,27 @@ function followRunningSessions(chats: readonly Chat[]): void {
   followed = running
 }
 
+/** Gives each chat the name that Claude Code shows for its running session. */
+async function nameChats(
+  running: readonly { sessionId: string; name: string | null }[],
+  chats: ReadonlyMap<string, Chat>
+): Promise<void> {
+  const deps = getStructuredAgentSessionHost()?.deps
+  for (const { sessionId, name } of running) {
+    const chat = chats.get(sessionId)
+    if (!deps || !chat || !name) {
+      continue
+    }
+    await adoptClaudeSessionName(deps, chat.sessionId, sessionId, name).catch((error: unknown) =>
+      deps.logger.warn('Taking the name of a Claude Code session failed', {
+        scope: 'conversation-name',
+        sessionId: chat.sessionId,
+        error
+      })
+    )
+  }
+}
+
 export const CLAUDE_SESSION_METHODS = [
   defineMethod({
     name: 'claudeSessions.running',
@@ -58,6 +80,7 @@ export const CLAUDE_SESSION_METHODS = [
       }
       const chats = await chatsByClaudeSession(runtime)
       followRunningSessions(running.flatMap(({ sessionId }) => chats.get(sessionId) ?? []))
+      await nameChats(running, chats)
       return {
         sessions: running.map(({ pid: _pid, ...session }) => {
           const chat = chats.get(session.sessionId)

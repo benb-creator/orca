@@ -10,6 +10,7 @@ import type {
 import { resolveClaudeCommandAsync } from '../../codex-cli/command'
 import { runsInContainer } from '../../containers/container-only'
 import { hasBackgroundWork } from './background-work'
+import { readClaudeSessionName } from './claude-session-name'
 import { keepsContainerRunning } from './container-main-process'
 import { isOrcaChild, isProcessRunning, readProcessChain } from './process-chain'
 
@@ -22,7 +23,6 @@ const ListedSession = z.object({
   pid: z.number().int().positive(),
   cwd: z.string(),
   sessionId: z.string(),
-  name: z.string().nullish(),
   status: z.string().optional(),
   startedAt: z.number().optional()
 })
@@ -58,7 +58,7 @@ export async function listRunningClaudeSessions(): Promise<RunningSession[]> {
   // A Claude Code that is missing or too old to list its sessions has none to show.
   const listed = await listProcesses().catch(() => [])
   const sessions = await Promise.all(
-    listed.map(async ({ pid, cwd, sessionId, name, status, startedAt }) => {
+    listed.map(async ({ pid, cwd, sessionId, status, startedAt }) => {
       const chain = await readProcessChain(pid)
       if (chain.length === 0 || (await isOrcaChild(chain))) {
         return []
@@ -68,7 +68,7 @@ export async function listRunningClaudeSessions(): Promise<RunningSession[]> {
           pid,
           sessionId,
           cwd,
-          name: name || null,
+          name: await readClaudeSessionName(pid, sessionId),
           status: sessionStatus(status),
           background: await hasBackgroundWork(pid, sessionId, cwd).catch(() => false),
           startedAt: startedAt ?? 0,
