@@ -9,6 +9,7 @@ import type {
 } from '#shared/rpc-contract/claude-sessions/claude-sessions-rpc-results'
 import { resolveClaudeCommandAsync } from '../../codex-cli/command'
 import { runsInContainer } from '../../containers/container-only'
+import { hasBackgroundWork } from './background-work'
 import { keepsContainerRunning } from './container-main-process'
 import { isOrcaChild, isProcessRunning, readProcessChain } from './process-chain'
 
@@ -69,6 +70,7 @@ export async function listRunningClaudeSessions(): Promise<RunningSession[]> {
           cwd,
           name: name || null,
           status: sessionStatus(status),
+          background: await hasBackgroundWork(pid, sessionId, cwd).catch(() => false),
           startedAt: startedAt ?? 0,
           keepsContainer: keepsContainerRunning(chain)
         }
@@ -101,7 +103,7 @@ export async function endRunningClaudeSession(
   if (running.some((session) => session.keepsContainer)) {
     return 'keepsContainer'
   }
-  if (!evenIfWorking && running.some((session) => session.status !== 'idle')) {
+  if (!evenIfWorking && running.some((session) => session.status !== 'idle' || session.background)) {
     return 'working'
   }
   for (const { pid } of running) {

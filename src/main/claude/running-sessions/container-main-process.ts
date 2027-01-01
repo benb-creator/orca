@@ -11,6 +11,8 @@ function programName(args: readonly string[]): string {
   return basename(program.replace(/^-/, '')).toLowerCase()
 }
 
+export const isShell = ({ args }: ProcessInfo): boolean => SHELLS.has(programName(args))
+
 /** A process that goes on when the program below it ends. */
 function livesOnWithoutChild({ pid, args }: ProcessInfo): boolean {
   const name = programName(args)

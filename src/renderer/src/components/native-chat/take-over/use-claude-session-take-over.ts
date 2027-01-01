@@ -56,7 +56,7 @@ export function useClaudeSessionTakeOver(
   const [phase, setPhase] = useState<'ending' | 'asking' | 'waiting' | null>(null)
   useLayoutEffect(() => {
     latest.current = { session, transport }
-    if (phase === 'waiting' && (!session || session.status === 'idle')) {
+    if (phase === 'waiting' && (!session || (session.status === 'idle' && !session.background))) {
       endWait.current?.(true)
     }
   })
@@ -82,11 +82,17 @@ export function useClaudeSessionTakeOver(
   const askWhen = useCallback(async (): Promise<'now' | 'wait' | 'never'> => {
     setPhase('asking')
     let choice: 'wait' | 'never' = 'never'
+    const status = latest.current.session?.status
     const now = await confirm({
       title:
-        latest.current.session?.status === 'waiting'
+        status === 'waiting'
           ? t('components.native-chat.takeOver.titleWaiting', 'Claude Code waits for an answer')
-          : t('components.native-chat.takeOver.title', 'Claude Code is still working'),
+          : status === 'idle'
+            ? t(
+                'components.native-chat.takeOver.titleBackground',
+                'Claude Code still works in the background'
+              )
+            : t('components.native-chat.takeOver.title', 'Claude Code is still working'),
       description: t(
         'components.native-chat.takeOver.question',
         'Taking over now ends its current work, with its sub-agents and background commands.'

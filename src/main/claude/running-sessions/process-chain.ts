@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import type { ProcessInfo } from './container-main-process'
 
@@ -40,6 +40,19 @@ export async function readProcessChain(pid: number): Promise<ProcessInfo[]> {
     next = info.parentPid
   }
   return chain
+}
+
+/** The processes that this one started and that still run. Linux only, as in every container. */
+export async function readChildren(pid: number): Promise<ProcessInfo[]> {
+  const threads = await readdir(`/proc/${pid}/task`).catch((): string[] => [])
+  const lists = await Promise.all(
+    threads.map((thread) =>
+      readFile(`/proc/${pid}/task/${thread}/children`, 'utf8').catch(() => '')
+    )
+  )
+  const pids = lists.flatMap((list) => list.split(' ').filter(Boolean).map(Number))
+  const children = await Promise.all(pids.map(readProcess))
+  return children.filter((child) => child !== null)
 }
 
 /** False also for an ended process whose parent has not collected it yet. */

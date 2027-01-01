@@ -4,6 +4,8 @@ export type RunningClaudeSession = {
   name: string | null
   cwd: string
   status: 'working' | 'waiting' | 'idle'
+  /** Its sub-agents or background commands go on, also while it is idle. */
+  background: boolean
   startedAt: number
   /** Ending this process would stop the container. */
   keepsContainer: boolean

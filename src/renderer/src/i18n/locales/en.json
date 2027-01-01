@@ -496,6 +496,7 @@
     "agentElsewhere": "in {{workspace}}",
     "claudeSessions": {
       "title": "Claude Code on {{host}}",
+      "background": "In the background",
       "noFolder": "Could not open the folder {{folder}}."
     }
   },
@@ -26204,6 +26205,7 @@
         "ending": "Taking over from Claude Code…",
         "title": "Claude Code is still working",
         "titleWaiting": "Claude Code waits for an answer",
+        "titleBackground": "Claude Code still works in the background",
         "question": "Taking over now ends its current work, with its sub-agents and background commands.",
         "now": "Take over now",
         "wait": "Wait until it is idle",
