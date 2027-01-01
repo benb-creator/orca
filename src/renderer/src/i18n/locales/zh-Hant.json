@@ -24420,7 +24420,6 @@
           "subtitle": "讓 {{value0}} 檢查程式碼、解釋輸出或進行修改。"
         }
       },
-      "stop": "停止代理程式",
       "copyMessage": {
         "copied": "已複製",
         "copy": "複製訊息"

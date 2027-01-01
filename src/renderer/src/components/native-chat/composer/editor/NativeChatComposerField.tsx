@@ -100,9 +100,7 @@ export function NativeChatComposerField({
   sendBlockedReason,
   sendPending = false,
   isWorking,
-  hasDraft = false,
   alternateSend,
-  isStopping = false,
   escapeStopArmed = false,
   afterStop,
   attachDisabled,
@@ -130,7 +128,6 @@ export function NativeChatComposerField({
   steerPreview = null,
   steerInterrupts,
   onSteerPreview,
-  onStop,
   sessionOptionsSurface,
   sessionOptionsSnapshot,
   contextUsage,
@@ -243,7 +240,6 @@ export function NativeChatComposerField({
   const dictationHoldEnd = useLatestHandler(onDictationHoldEnd)
   const send = useLatestHandler(onSend)
   const runSteerPreview = useLatestHandler(onSteerPreview ?? noop)
-  const stop = useLatestHandler(onStop ?? noop)
   const exitGoalMode = useLatestHandler(goalMode?.exit ?? noop)
 
   // Stable so the memoized option pickers keep their identity.
@@ -444,9 +440,7 @@ export function NativeChatComposerField({
                   sendPending={sendPending}
                   draftNotSaved={draftNotSaved}
                   isWorking={isWorking}
-                  hasDraft={hasDraft}
                   alternateSend={alternateSend}
-                  isStopping={isStopping}
                   isDictating={isDictating}
                   isDictationHoldMode={isDictationHoldMode}
                   onAttach={attach}
@@ -457,7 +451,6 @@ export function NativeChatComposerField({
                   steerPreview={steerPreview}
                   steerInterrupts={steerInterrupts}
                   onSteerPreview={runSteerPreview}
-                  onStop={onStop ? stop : undefined}
                   stepEffortRef={stepEffort}
                   sessionOptionsSurface={sessionOptionsSurface}
                   sessionOptionsSnapshot={sessionOptionsSnapshot}

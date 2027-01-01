@@ -13,7 +13,6 @@ import {
   hostTestOperationId
 } from './structured-agent-session-host-test-data.test-fixture'
 import { AGENT_JOURNAL_THREAD_SCOPE } from '#shared/agent-session/journal/agent-session-journal-types'
-import { agentJournalSubmissionKey } from '#shared/agent-session/journal/agent-session-journal-item-key'
 import { room, setup } from '../../../../bots/groups/bot-group-recovery.test-fixture'
 import { STRUCTURED_AGENT_SESSION_CANCEL_METHOD } from '../../../../runtime/rpc/methods/structured-agent-session-cancel-method'
 import { setStructuredAgentSessionHost } from '../structured-agent-session-registry'
@@ -51,13 +50,22 @@ async function sparingRig(
 }
 
 /** The Stop button's request, as a chat surface sends it. */
-async function pressStop(current: QueuedMessageTestRig, sessionId = SESSION) {
+async function pressStop(
+  current: QueuedMessageTestRig,
+  sessionId = SESSION,
+  fields: { subagents?: true } = {}
+) {
   setStructuredAgentSessionHost(current.host)
   const { groups, store } = setup()
   store.put({ ...room(), members: [{ botId: 'scout', sessionId: MEMBER_SESSION }] })
-  const envelope = current.envelope({}, 'agentSession.cancel', hostTestOperationId(), sessionId)
+  const envelope = current.envelope(
+    fields,
+    'agentSession.cancel',
+    hostTestOperationId(),
+    sessionId
+  )
   const result = await STRUCTURED_AGENT_SESSION_CANCEL_METHOD.handler(
-    { envelope },
+    { envelope, ...fields },
     { runtime: groups.runtime }
   )
   // A session-ending Stop queues its wind-down behind the Stop on this lane.
@@ -147,53 +155,48 @@ it('ends the agent on Stop while a goal is active, since a spared task would wak
   expect(current.closeSession).toHaveBeenCalledTimes(1)
 })
 
-async function writeReplyTurn(
-  current: QueuedMessageTestRig,
-  state: 'running' | 'interrupted',
-  sendId?: string
-): Promise<void> {
+it('never ends running subagents however often Stop is pressed', async () => {
+  let childWork: AgentChildWorkView[] = []
+  const current = await sparingRig(
+    () => childWork,
+    () => new Set(['task-1'])
+  )
+  rig = current
+  await current.settleAccepted(await current.workingSend(), 'reply')
+  await writeRunningReply(current)
+  childWork = [LISTED_TASK]
+  current.host.publishChildWorkEvidence(SESSION, [liveBackgroundAgent('task-1')])
+
+  await pressStop(current)
+  await pressStop(current)
+
+  expect(current.closeSession).not.toHaveBeenCalled()
+})
+
+it('ends the agent with its subagents when Stop is asked to include them', async () => {
+  let childWork: AgentChildWorkView[] = []
+  const current = await sparingRig(
+    () => childWork,
+    () => new Set(['task-1'])
+  )
+  rig = current
+  await current.workingSend()
+  childWork = [LISTED_TASK]
+  current.host.publishChildWorkEvidence(SESSION, [liveBackgroundAgent('task-1')])
+
+  await pressStop(current, SESSION, { subagents: true })
+
+  expect(current.closeSession).toHaveBeenCalledTimes(1)
+})
+
+async function writeRunningReply(current: QueuedMessageTestRig): Promise<void> {
   current.providerEvents().appendItem(
     { provider: 'claude', sessionId: THREAD, uuid: 'reply' },
-    {
-      kind: 'turn',
-      turnId: 'reply',
-      state,
-      ...(sendId ? { userItemId: agentJournalSubmissionKey(sendId) } : {})
-    },
+    { kind: 'turn', turnId: 'reply', state: 'running' },
     { turnScope: AGENT_JOURNAL_THREAD_SCOPE }
   )
   await current.host.flushStreamedEvents(SESSION)
 }
-
-it.each([
-  { reply: 'never ends', endsInGrace: false, agentCloses: 1 },
-  { reply: 'ends within the first grace', endsInGrace: true, agentCloses: 0 }
-])(
-  'a second Stop ends the agent only while the interrupted reply still runs: it $reply',
-  async ({ endsInGrace, agentCloses }) => {
-    let childWork: AgentChildWorkView[] = []
-    const current = await sparingRig(
-      () => childWork,
-      () => new Set(['task-1']),
-      async () => {
-        if (endsInGrace) {
-          await writeReplyTurn(current, 'interrupted')
-        }
-      }
-    )
-    rig = current
-    await current.settleAccepted(await current.workingSend(), 'reply')
-    await writeReplyTurn(current, 'running')
-    childWork = [LISTED_TASK]
-    current.host.publishChildWorkEvidence(SESSION, [liveBackgroundAgent('task-1')])
-
-    await pressStop(current)
-    expect(current.closeSession).not.toHaveBeenCalled()
-
-    await pressStop(current)
-    expect(current.closeSession).toHaveBeenCalledTimes(agentCloses)
-  }
-)
 
 it('fences a commands-only Stop and never escalates unlisted work to agent eviction', async () => {
   const id = 'codex-command:primary:one'

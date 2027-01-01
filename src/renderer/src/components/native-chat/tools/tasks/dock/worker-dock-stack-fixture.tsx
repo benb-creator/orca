@@ -155,7 +155,6 @@ export function RealComposer({ escapeStopArmed = false }: { escapeStopArmed?: bo
         sendButtonDisabled={false}
         isWorking={escapeStopArmed}
         escapeStopArmed={escapeStopArmed}
-        hasDraft={false}
         attachDisabled={false}
         dictationDisabled={false}
         isDictating={false}

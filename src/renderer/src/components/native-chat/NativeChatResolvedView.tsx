@@ -28,6 +28,7 @@ import { NativeChatComposer } from './composer/NativeChatComposer'
 import { NativeChatComposerTrayStack } from './composer/tray/NativeChatComposerTrayStack'
 import { useNativeChatCanSend } from './host-access/use-native-chat-can-send'
 import { NativeChatInteractiveCard } from './prompts/NativeChatInteractiveCard'
+import { NativeChatStopButtons } from './pane/actions/NativeChatStopButtons'
 import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import { approvalHoldsComposer } from '../../../../shared/native-chat/input/native-chat-interactive-prompt'
 import { nativeChatAskRequiresTerminal } from '../../../../shared/native-chat/native-chat-agent-support'
@@ -331,6 +332,9 @@ export function NativeChatResolvedView({
     // Relative: a subagent sheet slides up over this pane.
     <NativeChatSurface surface={surface} working={isWorking} className="relative">
       <NativeChatSubagentSheetLayer paneKey={paneKey} sessionKey={`${agent}:${sessionId ?? ''}`}>
+        <NativeChatStopButtons
+          onStop={isWorking ? () => (composerRef.current?.stop ?? stopAgent)() : undefined}
+        />
         <NativeChatDockTranscript>
           <NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />
           {viewState.kind === 'loading' ? (

@@ -1617,7 +1617,7 @@
       "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-restart-pause-visible.test.ts": 6569,
       "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-staged-target.test.ts": 5988,
       "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-steer-order.test.ts": 10668,
-      "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-stop-spares-background-tasks.test.ts": 10353,
+      "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-stop-spares-subagents.test.ts": 10353,
       "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-switch-first-launch.test.ts": 11389,
       "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-switch-fork.test.ts": 8488,
       "src/main/native-chat/agent-session-wire/host/testing/structured-agent-session-switch-handover-edges.test.ts": 9363,

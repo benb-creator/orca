@@ -9,6 +9,8 @@ import {
 } from './structured-sessions/creation/structured-agent-session-gate'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { MEMBER_SCOPED } from '../callers/rpc-method-callers'
+import { isPersonCaller } from './orchestration/access/worker-approval-access'
+import { stopChatWorkers } from './orchestration/worker/stop-chat-workers'
 
 /** Stops a session's turn; a bot group's member session only for a caller in its group. */
 export const STRUCTURED_AGENT_SESSION_CANCEL_METHOD = defineMethod({
@@ -19,9 +21,15 @@ export const STRUCTURED_AGENT_SESSION_CANCEL_METHOD = defineMethod({
   params: CancelParams,
   handler: async (params, ctx): Promise<RpcResultByMethod['agentSession.cancel']> => {
     assertBotGroupSessionAccess(ctx.runtime, params.envelope.sessionId)
-    return requireStructuredCleanupHost(ctx).mutations.cancel(callerFor(ctx), params, {
-      // A group room shows no task strip, so nothing there could stop a spared task.
-      sparesListedTasks: !isBotGroupMemberSession(params.envelope.sessionId)
-    })
+    const { sessionId } = params.envelope
+    const [result] = await Promise.all([
+      requireStructuredCleanupHost(ctx).mutations.cancel(callerFor(ctx), params, {
+        // A group room has no Stop for subagents, so its chat Stop ends them too.
+        sparesSubagents: !params.subagents && !isBotGroupMemberSession(sessionId)
+      }),
+      // Workers run as agents of their own; like their dock's Stop, only a person ends them.
+      params.subagents && isPersonCaller(ctx) ? stopChatWorkers(ctx.runtime, sessionId) : undefined
+    ])
+    return result
   }
 })

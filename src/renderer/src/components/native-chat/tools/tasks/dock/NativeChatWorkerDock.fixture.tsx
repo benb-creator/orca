@@ -130,7 +130,6 @@ function composerChat(expanded: boolean, footer?: ReactNode) {
         imageAttachments={[]}
         sendButtonDisabled={false}
         isWorking={false}
-        hasDraft
         attachDisabled={false}
         dictationDisabled={false}
         isDictating={false}

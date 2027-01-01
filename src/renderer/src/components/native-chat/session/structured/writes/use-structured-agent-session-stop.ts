@@ -34,6 +34,8 @@ export function useStructuredAgentSessionStop(input: {
   /** Untargeted Stop works before a turn opens; older hosts can stop only opened, named turns. */
   stopsConversation: boolean
   stop: (turnId: string | null, stopSends: () => void) => Promise<unknown>
+  /** Also ends every subagent, background command and worker this chat started. */
+  stopAll: (stopSends: () => void) => Promise<unknown>
 } {
   const { sessionId, target, transportState, hostStopping, mutate } = input
   const press = useStructuredAgentSessionStopPress(sessionId)
@@ -59,6 +61,14 @@ export function useStructuredAgentSessionStop(input: {
       }
       stopSends()
       return press.track(() => mutate('agentSession.cancel', 'agentSession.cancel', { turnId }))
+    },
+    stopAll: (stopSends) => {
+      stopSends()
+      // A chat at rest has no turn to stop, only the work its agent left running.
+      const fields = transportState.isWorking
+        ? ({ subagents: true } as const)
+        : ({ turnId: 'background-tasks', scope: 'background-tasks', subagents: true } as const)
+      return press.track(() => mutate('agentSession.cancel', 'agentSession.cancel', fields))
     }
   }
 }

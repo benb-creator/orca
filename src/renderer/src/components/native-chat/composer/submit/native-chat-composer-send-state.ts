@@ -17,7 +17,7 @@ type NativeChatComposerSendState = {
   sendHeld: boolean
   /** This draft's Send was taken and is still going out (its side chat opening): Send shows it. */
   sendPending: boolean
-  /** The draft holds text or images: while the agent works, Send takes Stop's place. */
+  /** The draft holds text or images. */
   hasDraft: boolean
   sendButtonDisabled: boolean
   /** While the agent works: what Cmd/Ctrl+Enter would do instead of a plain send, when it differs. */
@@ -56,7 +56,6 @@ export function nativeChatComposerSendState(
       | undefined
     editSession: { canSave: boolean } | undefined
     isWorking: boolean
-    canStop: boolean
     /** The draft is an Orca command such as /resume, which runs without the agent. */
     orcaCommand?: boolean
     /** Goal mode submits the draft as an objective, which starts work. */
@@ -101,16 +100,12 @@ export function nativeChatComposerSendState(
       ) &&
       !structuredAgentSessionCommandChangesConversation(input.draft, input.agent))
   const draftHeld = localHold || (hostHold && !runsWhileHostHolds)
-  // A draft left in a read-only chat must not hide Stop.
   const hasDraft =
     !(transport && input.disabled) &&
     (input.draft.trim() !== '' || input.imageAttachments.length > 0)
-  // Like Enter, a typed draft sends while the agent works; only an empty one offers Stop.
   const sendButtonDisabled = input.editSession
     ? sendHeld || !input.editSession.canSave
-    : input.isWorking && !hasDraft
-      ? !input.canStop
-      : draftHeld || !hasDraft
+    : draftHeld || !hasDraft
   // The send's own resolver, so the hint withdraws wherever Cmd/Ctrl+Enter would send no differently.
   const switchesAgent = transport?.harnessSwitch?.pickedTargetSelection !== undefined
   const followUp = switchesAgent

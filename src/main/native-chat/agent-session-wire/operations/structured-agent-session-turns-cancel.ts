@@ -185,8 +185,8 @@ async function cancelAndNote(
     text: STOP_NOTE_CANCELLATION_REQUESTED
   }
   const target = await readStopTarget(ctx, input)
-  // A chat's Stop ends its session, background work included, unless it came from a task strip and
-  // the agent's interrupt spares the tasks listed there; the next send resumes the conversation.
+  // A chat's Stop ends its session, unless the agent's interrupt spares the subagents it still
+  // runs; the next send resumes the conversation.
   const endsSession = input.endSession !== undefined
   const stoppedAt = Date.now()
   const noteIdentity = structuredAgentSessionStopNoteIdentity(

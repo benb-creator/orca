@@ -2,7 +2,7 @@ import type { NativeChatLaunchToolbar } from '../native-chat-composer-types'
 import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComposerDraftNotSavedIcon'
 import { NativeChatRoomContext } from '../../native-chat-room-context'
 import { memo, useContext } from 'react'
-import { ArrowUp, CircleStop, CornerDownRight, ListEnd, Loader2, Save, Square } from 'lucide-react'
+import { ArrowUp, CircleStop, CornerDownRight, ListEnd, Loader2, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -49,12 +49,8 @@ export type NativeChatComposerActionsProps = {
   /** Storage refused this draft; it is held in memory only. */
   draftNotSaved?: boolean
   isWorking: boolean
-  /** The draft holds text or images: while the agent works, Send takes Stop's place. */
-  hasDraft?: boolean
   /** While the agent works: what Cmd/Ctrl+Enter would do instead of a plain send, when it differs. */
   alternateSend?: NativeChatFollowUpBehavior
-  /** This client's Stop request is in flight: the Stop control is disabled and says so. */
-  isStopping?: boolean
   isDictating: boolean
   isDictationHoldMode: boolean
   onAttach: () => void
@@ -67,7 +63,6 @@ export type NativeChatComposerActionsProps = {
   /** Sending into the running turn cancels it first: mid-turn steer previews read Interrupt & send. */
   steerInterrupts?: boolean
   onSteerPreview?: () => void
-  onStop?: () => void
   stepEffortRef?: NativeChatSessionOptionPickersProps['stepEffortRef']
   sessionOptionsSurface: SessionOptionsSurface | null
   sessionOptionsSnapshot: SessionOptionDescriptor[]
@@ -95,9 +90,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   sendPending = false,
   draftNotSaved,
   isWorking,
-  hasDraft = false,
   alternateSend,
-  isStopping = false,
   isDictating,
   isDictationHoldMode,
   onAttach,
@@ -108,7 +101,6 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   steerPreview = null,
   steerInterrupts = false,
   onSteerPreview,
-  onStop,
   stepEffortRef,
   sessionOptionsSurface,
   sessionOptionsSnapshot,
@@ -132,23 +124,16 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     snapshot: sessionOptionsSnapshot,
     focusComposer
   })
-  // Like Enter, a typed draft sends while the agent works; Esc still stops.
-  const stops = isWorking && !hasDraft
-  const handleCriticalAction = (event: React.MouseEvent<HTMLButtonElement>): void => {
-    // Ignore a double-click’s second press after Send becomes Stop so it cannot cancel the newly started turn.
-    if (event.detail > 1) {
-      return
-    }
-    if (stops) {
-      onStop?.()
-    } else {
+  const handleSend = (event: React.MouseEvent<HTMLButtonElement>): void => {
+    // A double-click sends once.
+    if (event.detail <= 1) {
       onSend()
     }
   }
-  const sendReason = stops ? null : (sendBlockedReason ?? null)
+  const sendReason = sendBlockedReason ?? null
   const alternateShortcut = getNativeChatSendShortcutLabel(sendShortcut, 'alternate')
   const alternateHint =
-    !stops && alternateSend
+    alternateSend
       ? alternateSend === 'steer'
         ? steerInterrupts
           ? t(
@@ -165,7 +150,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       : null
   // Enter sending is what people expect; only the other choices need saying.
   const plainHint =
-    sendShortcut !== 'enter' && !stops && !editSession
+    sendShortcut !== 'enter' && !editSession
       ? t('components.native-chat.composer.sendShortcutHint', '{{shortcut}} to send', {
           shortcut: getNativeChatSendShortcutLabel(sendShortcut)
         })
@@ -191,7 +176,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
       className="group-data-[terminal=true]/toolbar:size-8 pointer-coarse:group-data-[terminal=true]/toolbar:size-10"
       disabled={sendDisabled}
       onMouseDown={(event) => event.preventDefault()}
-      onClick={handleCriticalAction}
+      onClick={handleSend}
     >
       <span data-composer-primary-label>
         {t('components.native-chat.queuedMessages.save', 'Save')}
@@ -202,22 +187,12 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     </Button>
   ) : (
     <NativeChatComposerPrimaryButton
-      data-native-chat-critical-action={stops ? 'stop' : undefined}
       focusComposer={focusComposer}
-      aria-label={
-        stops
-          ? isStopping
-            ? t('components.native-chat.status.stopping', 'Stopping…')
-            : t('components.native-chat.stop', 'Stop the agent')
-          : (sendReason ?? t('components.native-chat.composer.send', 'Send'))
-      }
-      disabled={sendDisabled || (stops && isStopping)}
-      onClick={handleCriticalAction}
-      variant={stops ? 'composer-secondary' : 'composer-primary'}
+      aria-label={sendReason ?? t('components.native-chat.composer.send', 'Send')}
+      disabled={sendDisabled}
+      onClick={handleSend}
     >
-      {stops ? (
-        <Square className="size-3.5 fill-current" />
-      ) : sendPending ? (
+      {sendPending ? (
         <Loader2 className="size-4 animate-spin" />
       ) : (
         <ArrowUp className="size-4" />

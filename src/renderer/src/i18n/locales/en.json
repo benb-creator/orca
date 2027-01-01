@@ -24437,7 +24437,6 @@
           "subtitle": "Ask {{value0}} to inspect code, explain output, or make a change."
         }
       },
-      "stop": "Stop the agent",
       "copyMessage": {
         "copied": "Copied",
         "copy": "Copy message"
@@ -26183,6 +26182,10 @@
         "website": "Opens {{agent}}'s website.",
         "orCheckCommand": "Or check its Command in Settings › Agents",
         "checkCommand": "Check its Command in Settings › Agents"
+      },
+      "stopButtons": {
+        "chat": "Stop this chat",
+        "all": "Stop this chat and its subagents"
       }
     },
     "tab": {

@@ -45,7 +45,7 @@ import {
   structuredAgentSessionStopNoteIdentity,
   structuredAgentSessionCommandWasStopped
 } from './structured-agent-session-command-turn'
-import { stopSparesBackgroundTasks } from './structured-agent-session-stop-spares-background-tasks'
+import { stopSparesSubagents } from './structured-agent-session-stop-spares-subagents'
 
 type ChatStopOutcome = TurnOutcome<AgentSessionCancelResult>
 
@@ -53,8 +53,8 @@ export type StructuredAgentSessionChatStopRun = { outcome: ChatStopOutcome; ends
 
 /** In-process only: what the place a Stop came from offers the person. */
 export type ChatStopSurface = {
-  /** Set only where a task strip can stop each background task; otherwise Stop ends them all. */
-  sparesListedTasks?: boolean
+  /** Stop ends the chat's own turn only. Set where subagents have a Stop of their own. */
+  sparesSubagents?: boolean
   /** Ends what runs when the Stop's turn in the chat comes; a chat at rest is left as it is. */
   onlyRunning?: true
 }
@@ -181,7 +181,8 @@ export function mutateWithChatStop<TValue>(
         clientOperationId: envelope.clientOperationId,
         ...named,
         acceptedStop,
-        stopChild,
+        // Ending the agent would end its subagents: a refused interrupt is reported instead.
+        ...(endsSession ? { stopChild } : {}),
         onStopChildError: logChildEnd,
         // Host drops the child only after proven exit; no other work runs meanwhile.
         childReleased: () => context.sessions.get(sessionId)?.child !== child,
@@ -215,7 +216,7 @@ export function mutateWithChatStop<TValue>(
       }
     }
     const endsSession = !(
-      params.surface.sparesListedTasks && (await stopSparesBackgroundTasks(context, ctx))
+      params.surface.sparesSubagents && (await stopSparesSubagents(context, ctx))
     )
     const target = await captureChatStopTarget(ctx, {
       child: context.sessions.get(ctx.sessionId)?.child ?? null,

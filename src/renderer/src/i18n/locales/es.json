@@ -23202,7 +23202,6 @@
           "subtitle": "Pídele a {{value0}} que inspeccione el código, explique el resultado o realice un cambio."
         }
       },
-      "stop": "Detener el agente",
       "copyMessage": {
         "copied": "Copiado",
         "copy": "Copiar mensaje"

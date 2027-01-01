@@ -168,6 +168,8 @@ export const CancelParams = lazyZodSchema(() =>
       // Absent: stop whatever the conversation has in flight. Present: only if that turn is current.
       turnId: Identifier('Invalid turn id').optional(),
       scope: z.literal('background-tasks').optional(),
+      // Also stop every subagent, background command and worker the chat started.
+      subagents: z.literal(true).optional(),
       commandsOnly: z.literal(true).optional(),
       taskId: Identifier('Invalid task id').optional(),
       prompt: z

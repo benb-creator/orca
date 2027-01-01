@@ -3,6 +3,8 @@ import type { OrchestrationAgentReference } from '../../../../../shared/orchestr
 /** What a mounted message box offers code that does not draw it. */
 export type NativeChatComposerHandle = {
   resend?: (text: string, imagePaths?: string[]) => boolean
+  /** Stops the running turn, and a send still on its way to the agent. */
+  stop?: () => void
   insertAgentReferences: (references: OrchestrationAgentReference[]) => boolean
   isComposing?: () => boolean
   /** `caretAtEnd` puts the caret after text already in the box; `glow` flashes the box once. */

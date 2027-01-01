@@ -25436,7 +25436,6 @@
           "subtitle": "Peça a {{value0}} para inspecionar código, explicar a saída ou fazer uma alteração."
         }
       },
-      "stop": "Parar o agente",
       "copyMessage": {
         "copied": "Copiado",
         "copy": "Copiar mensagem"

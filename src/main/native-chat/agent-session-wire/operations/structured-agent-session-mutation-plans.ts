@@ -238,6 +238,7 @@ export type CancelRequest = {
   envelope: AgentSessionMutationEnvelope
   turnId?: string
   scope?: 'background-tasks'
+  subagents?: true
   commandsOnly?: true
   taskId?: string
   prompt?: { itemId: string; expectedRevision: number }
@@ -259,6 +260,7 @@ export function cancelPlan(
     fields: {
       ...named,
       ...(params.scope ? { scope: params.scope } : {}),
+      ...(params.subagents ? { subagents: true } : {}),
       ...(params.commandsOnly ? { commandsOnly: true } : {}),
       ...(params.taskId ? { taskId: params.taskId } : {}),
       ...(params.prompt ? { prompt: params.prompt } : {})

@@ -92,7 +92,6 @@ function ComposerDetailsPreview(): React.JSX.Element {
           imageAttachments={[]}
           sendButtonDisabled
           isWorking={false}
-          hasDraft={false}
           attachDisabled={false}
           dictationDisabled={false}
           isDictating={false}

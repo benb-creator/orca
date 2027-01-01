@@ -24423,7 +24423,6 @@
           "subtitle": "{{value0}} bitten, Code zu prüfen, Ausgaben zu erklären oder eine Änderung vorzunehmen."
         }
       },
-      "stop": "Agenten stoppen",
       "copyMessage": {
         "copied": "Kopiert",
         "copy": "Nachricht kopieren"

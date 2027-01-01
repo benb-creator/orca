@@ -412,7 +412,6 @@ function CustomAcpConversationPreview(): React.JSX.Element {
           imageAttachments={[]}
           sendButtonDisabled={false}
           isWorking={false}
-          hasDraft={false}
           attachDisabled={false}
           dictationDisabled={false}
           isDictating={false}

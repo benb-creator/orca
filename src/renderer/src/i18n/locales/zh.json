@@ -22824,7 +22824,6 @@
           "subtitle": "让 {{value0}} 检查代码、解释输出或进行修改"
         }
       },
-      "stop": "停止智能体",
       "copyMessage": {
         "copied": "已复制",
         "copy": "复制消息"

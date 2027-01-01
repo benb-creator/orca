@@ -62,6 +62,7 @@ import { useNativeChatStructuredComposerTransport } from '@/components/native-ch
 import { BotChatSwitchScopeContext, useBotChatHarnessSwitch } from '../bots/chats/bot-chat-switch'
 import { NativeChatStructuredComposerTrayStack } from '@/components/native-chat/pane/actions/NativeChatStructuredComposerTabStrips'
 import { nativeChatPaneHeader } from '@/components/native-chat/pane/actions/NativeChatPaneHeader'
+import { NativeChatStructuredStopButtons } from '@/components/native-chat/pane/actions/NativeChatStructuredStopButtons'
 import { NativeChatWorkerAutoCloseBanner } from '@/components/native-chat/worker-lifetime/NativeChatWorkerAutoCloseBanner'
 import { structuredAgentSessionReadFailureNotice } from '@/components/native-chat/messages/notices/structured-agent-session-read-failure-notice'
 import { useStructuredAgentSessionDeliveryNotices } from '@/components/native-chat/session/structured/delivery/use-structured-agent-session-delivery-notices'
@@ -330,6 +331,11 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                 surface.appearance.colorScheme,
                 handOff
               )}
+              <NativeChatStructuredStopButtons
+                pane={activeProps}
+                controller={controller}
+                stopControls={bot.stopControls.composer}
+              />
               <NativeChatWorkerAutoCloseBanner pane={activeProps} />
               <NativeChatDockTranscript>
                 <NativeChatWorkerChipHost chip={subagents.chip}>

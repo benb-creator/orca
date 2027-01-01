@@ -24423,7 +24423,6 @@
           "subtitle": "{{value0}} ajanından kodu incelemesini, çıktıyı açıklamasını veya bir değişiklik yapmasını isteyin."
         }
       },
-      "stop": "Ajanı durdur",
       "copyMessage": {
         "copied": "Kopyalandı",
         "copy": "Mesajı kopyala"

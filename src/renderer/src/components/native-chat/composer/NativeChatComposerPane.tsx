@@ -200,7 +200,16 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
 
     const localHandle = useRef<ComposerHandle>(null)
     const root = useRef<HTMLDivElement>(null)
+    const interrupt = useNativeChatComposerInterrupt({
+      inert: inputOwnedByCard,
+      cancelPendingSends,
+      isWorking,
+      onStop,
+      resolveTarget
+    })
+
     const handlePasteEvent = useNativeChatComposerHandle(localHandle, {
+      stop: interrupt,
       resend: (text, imagePaths) => !structuredTransport && sendPty({ text, imagePaths }),
       attachmentScopeKey: draftScopeKey,
       acceptsImages,
@@ -315,7 +324,6 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       structuredTransport,
       editSession,
       isWorking,
-      canStop: hasPty && onStop !== undefined,
       orcaCommand: submission.orcaCommand,
       goalMode: goalMode.active,
       ...mentions.sendHold,
@@ -343,13 +351,6 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
         submission: { ...submission, goalActive: goalMode.active }
       })
 
-    const interrupt = useNativeChatComposerInterrupt({
-      inert: inputOwnedByCard,
-      cancelPendingSends,
-      isWorking,
-      onStop,
-      resolveTarget
-    })
     const { escapeStopArmed, pressEscape } = useNativeChatEscapeStop({
       canStop: isWorking && !isStopping && !inputOwnedByCard && hasPty && !!onStop && escapeStops,
       turnKey: JSON.stringify([draftScopeKey, turnId]),
@@ -439,7 +440,6 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             {...sendButton}
             {...{
               isWorking,
-              isStopping,
               escapeStopArmed,
               afterStop,
               attachDisabled,
@@ -464,7 +464,6 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             onAttach={fileDrops.pickAttachments}
             {...{ onSend: sendDraft, steerPreview: steerChord.preview }}
             onSteerPreview={steerChord.runPreview}
-            onStop={interrupt}
             sessionOptionsSurface={sessionOptions.surface}
             sessionOptionsSnapshot={sessionOptions.snapshot}
             sessionOptionsPickerRequest={structuredTransport?.optionPickerRequest ?? null}

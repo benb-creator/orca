@@ -53,12 +53,8 @@ export type NativeChatComposerFieldProps = {
   /** Send was taken and is still going out: the button shows it working. */
   sendPending?: boolean
   isWorking: boolean
-  /** The draft holds text or images, so Send takes Stop's place while the agent works. */
-  hasDraft?: boolean
   /** While the agent works: what Cmd/Ctrl+Enter would do instead of a plain send, when it differs. */
   alternateSend?: NativeChatFollowUpBehavior
-  /** This client's Stop request is in flight: the Stop control is disabled and says so. */
-  isStopping?: boolean
   /** Escape was pressed once: a toast says a second press stops the turn. */
   escapeStopArmed?: boolean
   /** After Stop, describe whether the host queues the next message as a card or holds the send. */
@@ -91,7 +87,6 @@ export type NativeChatComposerFieldProps = {
   steerPreview?: NativeChatSteerChordPreview | null
   steerInterrupts?: boolean
   onSteerPreview?: () => void
-  onStop?: () => void
   sessionOptionsSurface: SessionOptionsSurface | null
   sessionOptionsSnapshot: SessionOptionDescriptor[]
   contextUsage?: NativeChatContextUsageSummary | null
