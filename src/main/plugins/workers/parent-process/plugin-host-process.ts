@@ -27,6 +27,7 @@ import {
   type PluginWorkerRequestChannel
 } from './plugin-worker-requests'
 import { PluginWorkerRefusedError } from '../worker-supervision/plugin-worker-refused-error'
+import { assertRunsInContainer } from '../../../containers/container-only'
 import * as workerEnv from './plugin-worker-env'
 import { pipePluginWorkerOutput } from './plugin-worker-output-buffer'
 import { PluginWorkerHostCalls } from './plugin-worker-host-calls'
@@ -77,6 +78,7 @@ function launchPluginWorker(
 export async function startPluginWorker(
   options: StartPluginWorkerOptions
 ): Promise<PluginWorkerHandle> {
+  assertRunsInContainer()
   const { pluginId, rootDir, mainEntry, entryPath, log } = options
   const readyTimeoutMs = options.readyTimeoutMs ?? PLUGIN_WORKER_READY_TIMEOUT_MS
   const invokeTimeoutMs = options.invokeTimeoutMs ?? PLUGIN_WORKER_INVOKE_TIMEOUT_MS
