@@ -133,12 +133,25 @@ export async function readAgentInstallerProgress(
   return agentInstallerProgress(inspection, agent)
 }
 
+/** A server's new tab can take this long to show up here, so a missing one is not yet a closed one. */
+const LOGIN_TAB_START_MS = 10_000
+
+/** Whether the terminal of a login is gone: it closes when the login worked. */
+export function hasLoginTerminalClosed(worktreeId: string, login: HostCommandTab): boolean {
+  return (
+    Date.now() - login.createdAt > LOGIN_TAB_START_MS &&
+    !useAppStore.getState().tabsByWorktree[worktreeId]?.some((tab) => tab.id === login.tabId)
+  )
+}
+
 export type NativeChatHostCommandTerminal = {
   opening: boolean
   /** `readEnv` runs once the press is admitted and its host is up. */
   open: (
     command: string,
-    readEnv?: () => Promise<Record<string, string> | undefined>
+    readEnv?: () => Promise<Record<string, string> | undefined>,
+    /** A command someone waits for; `line` is what the shell runs for it. */
+    waits?: { line: string; onOpened: (tab: HostCommandTab) => void }
   ) => Promise<boolean>
 }
 
@@ -154,7 +167,12 @@ export function useNativeChatHostCommandTerminal(input: {
   // replaced a released one must not open a second terminal.
   const [opening, setOpening, readOpening] = useNativeChatViewGuard('host-command-terminal', false)
   const open = useCallback(
-    (command: string, readEnv?: () => Promise<Record<string, string> | undefined>) => {
+    (
+      command: string,
+      readEnv?: () => Promise<Record<string, string> | undefined>,
+      waits?: { line: string; onOpened: (tab: HostCommandTab) => void }
+    ) => {
+      const line = waits?.line ?? command
       if (!worktreeId || readOpening()) {
         return Promise.resolve(false)
       }
@@ -178,6 +196,7 @@ export function useNativeChatHostCommandTerminal(input: {
             if (store.tabsByWorktree[worktreeId]?.some((t) => t.id === existing.tabId)) {
               store.setActiveTab(existing.tabId)
               store.setActiveTabType('terminal', worktreeId)
+              waits?.onOpened(existing)
               return true
             }
           }
@@ -189,7 +208,7 @@ export function useNativeChatHostCommandTerminal(input: {
               worktreeId,
               environmentId,
               targetGroupId: groupId,
-              command,
+              command: line,
               ...(env && { env }),
               viewMode: 'terminal',
               activate: true
@@ -201,15 +220,19 @@ export function useNativeChatHostCommandTerminal(input: {
             return false
           }
           if (outcome.mirroredTabId) {
-            openCommandTabs.set(key, hostCommandTab(outcome.mirroredTabId, outcome.leafId))
+            const opened = hostCommandTab(outcome.mirroredTabId, outcome.leafId)
+            openCommandTabs.set(key, opened)
+            waits?.onOpened(opened)
           }
         } else {
           const store = useAppStore.getState()
           const tab = store.createTab(worktreeId, groupId, undefined, {
-            pendingStartup: { command, ...(env && { env }) },
+            pendingStartup: { command: line, ...(env && { env }) },
             viewMode: 'terminal'
           })
-          openCommandTabs.set(key, hostCommandTab(tab.id))
+          const opened = hostCommandTab(tab.id)
+          openCommandTabs.set(key, opened)
+          waits?.onOpened(opened)
           store.setActiveTabType('terminal', worktreeId)
           persistAgentLaunchTabOrder(worktreeId, tab.id)
         }

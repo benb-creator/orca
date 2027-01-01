@@ -111,6 +111,14 @@ export function useNativeChatStructuredPaneNotices({
       retryLaunch()
     }
   }, [demandModelCatalog, launchFailed, retryLaunch])
+  const { cards, steer } = submits.queuedMessages
+  const returnedMessageId = cards.find((card) => card.state === 'returned')?.messageId
+  const onSignedIn = useCallback(() => {
+    onRechecked()
+    if (!launchFailed && returnedMessageId) {
+      void steer(returnedMessageId)
+    }
+  }, [onRechecked, launchFailed, returnedMessageId, steer])
   // A Google-method Antigravity chat hears agy is signed out before its first send; advisory, as
   // the host's other verdicts: Send isn't held, since a login agy gets elsewhere isn't seen at once.
   // A pick of Antigravity isn't the chat's own agent, so its sign-in state says nothing here.
@@ -159,7 +167,8 @@ export function useNativeChatStructuredPaneNotices({
     failure: provisionalLaunch.failure,
     startFailures,
     journalItems: controller.journalItems,
-    onRechecked
+    onRechecked,
+    onSignedIn
   })
   const availability = useNativeChatAvailabilityNotice({
     // While Install or the sign-in strip shows, it already says what is missing and offers the fix.

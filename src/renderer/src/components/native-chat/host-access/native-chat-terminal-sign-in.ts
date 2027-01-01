@@ -1,5 +1,5 @@
 import { HOSTS_BEFORE, isMethodMissing } from '#shared/older-versions/hosts-before'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useAppStore } from '@/store/index'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import {
@@ -15,11 +15,18 @@ import { withTimeout } from '#shared/concurrency/promise-timeout-fallback'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { lastVerifiedRuntimeStatus } from '#shared/remote-runtime/host-status/runtime-host-status'
 import { isWslShellName } from '#shared/shell/launch/local-windows-terminal-runtime'
-import type { NativeChatHostCommandTerminal } from './native-chat-host-command-terminal'
+import type { AgentStartupShell } from '#shared/agent-launch/startup/tui-agent-startup-shell'
+import { useNativeChatViewState } from '../pane/ownership/native-chat-view-memory'
+import {
+  hasLoginTerminalClosed,
+  type HostCommandTab,
+  type NativeChatHostCommandTerminal
+} from './native-chat-host-command-terminal'
 import type { NativeChatSignIn } from './native-chat-host-setup'
 
 /** A slow host must not hold the press: the sign-in opens with the agent's own env instead. */
 const NATIVE_CHAT_SIGN_IN_ENV_TIMEOUT_MS = 3_000
+const SIGN_IN_END_CHECK_MS = 1_000
 
 /** The sign-in terminal's env: the agent's own, plus the account home the chat's launch pins. */
 async function readNativeChatSignInEnv(
@@ -74,6 +81,8 @@ export function nativeChatSignInRunsInWsl(
   )
 }
 
+type TerminalSignIn = { waitsFor: HostCommandTab } | { failure: unknown; rows: number } | null
+
 /** Sign-in by running `command` in a terminal on the chat's host, signed into the chat's account. */
 export function useNativeChatTerminalSignIn(
   input: {
@@ -81,32 +90,78 @@ export function useNativeChatTerminalSignIn(
     sessionId: string
     target: RuntimeClientTarget
     worktreeId: string | null
+    failure: unknown
+    onSignedIn: () => void
   },
+  failureRows: number,
   terminal: NativeChatHostCommandTerminal | null,
+  shell: AgentStartupShell | null,
   command: string | null,
   displayCommand: string | null
 ): NativeChatSignIn | null {
-  const { agent, sessionId, target, worktreeId } = input
+  const { agent, sessionId, target, worktreeId, failure, onSignedIn } = input
+  // Kept with the chat tab, whose view can be released while the terminal is in front.
+  const [login, setLogin] = useNativeChatViewState<TerminalSignIn>('terminal-sign-in', null)
+  const waitsFor = login && 'waitsFor' in login ? login.waitsFor : null
+  const signedIn =
+    login !== null &&
+    'rows' in login &&
+    login.rows === failureRows &&
+    login.failure === failure
+  useEffect(() => {
+    if (!waitsFor || !worktreeId) {
+      return
+    }
+    const timer = setInterval(() => {
+      if (hasLoginTerminalClosed(worktreeId, waitsFor)) {
+        clearInterval(timer)
+        setLogin({ failure, rows: failureRows })
+        onSignedIn()
+      }
+    }, SIGN_IN_END_CHECK_MS)
+    return () => clearInterval(timer)
+  }, [waitsFor, worktreeId, failure, failureRows, onSignedIn, setLogin])
   return useMemo(
     () =>
       command && terminal
         ? {
             signingIn: terminal.opening,
+            signedIn,
             signIn: () =>
-              void terminal.open(command, () =>
-                worktreeId !== null &&
-                nativeChatSignInRunsInWsl(
-                  useAppStore.getState(),
-                  readRuntimeStatuses(),
-                  target,
-                  worktreeId
-                )
-                  ? Promise.resolve(agentSessionSignInEnv(agent))
-                  : readNativeChatSignInEnv(target, sessionId, agent)
+              void terminal.open(
+                command,
+                () =>
+                  worktreeId !== null &&
+                  nativeChatSignInRunsInWsl(
+                    useAppStore.getState(),
+                    readRuntimeStatuses(),
+                    target,
+                    worktreeId
+                  )
+                    ? Promise.resolve(agentSessionSignInEnv(agent))
+                    : readNativeChatSignInEnv(target, sessionId, agent),
+                // The terminal closes once the login worked, and stays with the error where it did not.
+                shell === 'posix'
+                  ? {
+                      line: `${command} && exit`,
+                      onOpened: (tab) => setLogin({ waitsFor: tab })
+                    }
+                  : undefined
               ),
             loginCommand: displayCommand ?? command
           }
         : null,
-    [agent, sessionId, target, worktreeId, command, displayCommand, terminal]
+    [
+      agent,
+      sessionId,
+      target,
+      worktreeId,
+      shell,
+      command,
+      displayCommand,
+      terminal,
+      signedIn,
+      setLogin
+    ]
   )
 }

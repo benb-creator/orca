@@ -149,6 +149,8 @@ type NativeChatHostSetupInput = {
   journalItems: readonly AgentJournalRenderItem[]
   /** After a recheck reads the host's agents, so the chat can retry what the install fixed. */
   onRechecked: () => void
+  /** After a login in a terminal worked, so the chat sends what waited for it. */
+  onSignedIn: () => void
 }
 
 function useNativeChatSignIn(
@@ -268,7 +270,14 @@ function useNativeChatSignIn(
   const command = agentSessionSignInCommand(input.agent, signInOptions) ?? customLoginCommand
   const displayCommand =
     agentSessionSignInDisplayCommand(input.agent, signInOptions) ?? customLoginDisplayCommand
-  const viaTerminal = useNativeChatTerminalSignIn(input, terminal, command, displayCommand)
+  const viaTerminal = useNativeChatTerminalSignIn(
+    input,
+    signInFailureRows,
+    terminal,
+    shell,
+    command,
+    displayCommand
+  )
   // A managed account owns sign-in: a terminal login after it succeeds would sign in another account.
   return accountId
     ? { signIn: managed, ...(input.agent === 'claude' ? { systemSignIn: viaTerminal } : {}) }
