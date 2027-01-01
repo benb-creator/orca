@@ -332,9 +332,11 @@ export function NativeChatResolvedView({
     // Relative: a subagent sheet slides up over this pane.
     <NativeChatSurface surface={surface} working={isWorking} className="relative">
       <NativeChatSubagentSheetLayer paneKey={paneKey} sessionKey={`${agent}:${sessionId ?? ''}`}>
-        <NativeChatStopButtons
-          onStop={isWorking ? () => (composerRef.current?.stop ?? stopAgent)() : undefined}
-        />
+        {isWorking ? (
+          <div className="absolute top-1.5 right-3 z-20">
+            <NativeChatStopButtons onStop={() => (composerRef.current?.stop ?? stopAgent)()} />
+          </div>
+        ) : null}
         <NativeChatDockTranscript>
           <NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />
           {viewState.kind === 'loading' ? (

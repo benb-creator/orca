@@ -273,7 +273,11 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
       hostSendGate.sendBlockedReason ??
       install.sendBlockedReason
   })
-  const { transport, notices: takeOverNotices } = useClaudeSessionTakeOver(
+  const {
+    transport,
+    notices: takeOverNotices,
+    stopOutside
+  } = useClaudeSessionTakeOver(
     props,
     claudeOutside,
     directTransport,
@@ -314,6 +318,21 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     fork: forks.fork
   })
   const notices = movedPlace?.notices ?? [...takeOverNotices, ...paneNotices]
+  const stopMenu = (
+    <NativeChatStructuredStopButtons
+      pane={activeProps}
+      controller={controller}
+      stopControls={bot.stopControls.composer}
+      stopOutside={stopOutside}
+    />
+  )
+  const paneHeader = nativeChatPaneHeader(
+    activeProps,
+    ownerWorktreeId,
+    surface.appearance.colorScheme,
+    stopMenu,
+    handOff
+  )
   const usageProviderProps = {
     recovery: controller,
     pane: activeProps,
@@ -339,17 +358,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
             className="relative"
           >
             <NativeChatSubagentSheetLayer {...subagents.layer}>
-              {nativeChatPaneHeader(
-                activeProps,
-                ownerWorktreeId,
-                surface.appearance.colorScheme,
-                handOff
-              )}
-              <NativeChatStructuredStopButtons
-                pane={activeProps}
-                controller={controller}
-                stopControls={bot.stopControls.composer}
-              />
+              {paneHeader ?? <div className="absolute top-1.5 right-3 z-20">{stopMenu}</div>}
               <NativeChatWorkerAutoCloseBanner pane={activeProps} />
               <NativeChatDockTranscript>
                 <NativeChatWorkerChipHost chip={subagents.chip}>

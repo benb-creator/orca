@@ -61,7 +61,8 @@ export function NativeChatPaneHeader({
   nativeChat,
   focused,
   colorScheme,
-  handOff
+  handOff,
+  stop
 }: {
   tabId: string
   worktreeId: string
@@ -70,6 +71,7 @@ export function NativeChatPaneHeader({
   focused: boolean
   colorScheme: React.CSSProperties['colorScheme']
   handOff?: NativeChatHeaderHandOff
+  stop?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const { headerRef, side } = useChatPaneSplitSide()
@@ -164,6 +166,7 @@ export function NativeChatPaneHeader({
             nativeChat={nativeChat}
           />
         ) : null}
+        {stop}
         <NativeChatSettingsButton />
         {splitShown ? (
           <PaneSplitButton
@@ -192,6 +195,7 @@ export function nativeChatPaneHeader(
   >,
   worktreeId: string | null,
   colorScheme: React.CSSProperties['colorScheme'],
+  stop: React.ReactNode,
   handOff?: NativeChatHandOff
 ): React.JSX.Element | null {
   return view.isVisible && worktreeId && view.groupId && !view.contextMenuActions ? (
@@ -202,6 +206,7 @@ export function nativeChatPaneHeader(
       nativeChat={{ sessionId: view.sessionId, agent: view.agent }}
       focused={view.isFocusedGroup}
       colorScheme={colorScheme}
+      stop={stop}
       handOff={
         handOff?.available
           ? { open: handOff.open, disabled: handOff.preparing || handOff.dialog !== null }

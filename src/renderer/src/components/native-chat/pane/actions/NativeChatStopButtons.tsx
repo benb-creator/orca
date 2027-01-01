@@ -1,8 +1,14 @@
 import { Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 
-/** The chat's emergency stops, at its top and far from Send. They show only while something runs. */
+/** The chat's only way to stop its agent. It stays in place, disabled while nothing runs. */
 export function NativeChatStopButtons({
   onStop,
   onStopAll,
@@ -14,44 +20,34 @@ export function NativeChatStopButtons({
   onStopAll?: () => void
   /** A press is on its way to the host. */
   stopping?: boolean
-}): React.JSX.Element | null {
+}): React.JSX.Element {
   const t = useTranslate()
-  if (!onStop && !onStopAll) {
-    return null
-  }
-  // A press leaves the caret in the message box.
-  const keepFocus = (event: React.MouseEvent): void => event.preventDefault()
+  const label = t('components.native-chat.stopButtons.menu', 'Stop…')
   return (
-    <div className="absolute top-9 left-3 z-20 flex flex-col items-start gap-1.5">
-      {onStop ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
           type="button"
-          variant="outline"
-          size="xs"
-          className="text-destructive hover:text-destructive"
-          data-native-chat-critical-action="stop"
-          disabled={stopping}
-          onMouseDown={keepFocus}
-          onClick={onStop}
+          variant="pane-title"
+          size="icon-xs"
+          aria-label={label}
+          title={label}
+          disabled={stopping || (!onStop && !onStopAll)}
+          className="enabled:text-destructive enabled:hover:text-destructive"
         >
           <Square className="fill-current" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem disabled={!onStop} onSelect={onStop}>
           {t('components.native-chat.stopButtons.chat', 'Stop this chat')}
-        </Button>
-      ) : null}
-      {onStopAll ? (
-        <Button
-          type="button"
-          variant="destructive"
-          size="xs"
-          data-native-chat-critical-action="stop-all"
-          disabled={stopping}
-          onMouseDown={keepFocus}
-          onClick={onStopAll}
-        >
-          <Square className="fill-current" />
-          {t('components.native-chat.stopButtons.all', 'Stop this chat and its subagents')}
-        </Button>
-      ) : null}
-    </div>
+        </DropdownMenuItem>
+        {onStopAll ? (
+          <DropdownMenuItem variant="destructive" onSelect={onStopAll}>
+            {t('components.native-chat.stopButtons.all', 'Stop this chat and its subagents')}
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

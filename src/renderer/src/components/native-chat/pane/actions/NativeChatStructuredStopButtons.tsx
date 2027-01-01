@@ -10,7 +10,8 @@ const RUNNING_WORKER_STATES: ReadonlySet<WorkerDockSnapshot['identities'][number
 export function NativeChatStructuredStopButtons({
   pane,
   controller,
-  stopControls
+  stopControls,
+  stopOutside
 }: {
   pane: { target: RuntimeClientTarget; sessionId: string; isVisible: boolean }
   controller: {
@@ -19,7 +20,9 @@ export function NativeChatStructuredStopButtons({
     stopPressed: boolean
   }
   stopControls: { onStop: (() => void) | undefined }
-}): React.JSX.Element | null {
+  /** Ends the Claude Code outside of Orca that works in this chat. */
+  stopOutside: (() => void) | undefined
+}): React.JSX.Element {
   const { backgroundTasks, stopAll, stopPressed } = controller
   const workers = useWorkerDockFeed(
     pane.target,
@@ -34,7 +37,10 @@ export function NativeChatStructuredStopButtons({
   return (
     <NativeChatStopButtons
       onStop={stopControls.onStop}
-      onStopAll={stopControls.onStop || subagentsRun ? () => void stopAll() : undefined}
+      onStopAll={
+        stopOutside ??
+        (stopControls.onStop || subagentsRun ? () => void stopAll() : undefined)
+      }
       stopping={stopPressed}
     />
   )
