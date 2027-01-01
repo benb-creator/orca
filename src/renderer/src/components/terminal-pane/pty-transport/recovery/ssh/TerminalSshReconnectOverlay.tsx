@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { SshHostNodeMirrorAction } from '@/components/ssh-host-recovery/SshHostNodeMirrorAction'
 import { SshHostMoveAnywayButton } from '@/components/ssh-host-recovery/SshHostMoveAnywayAction'
-import { OpenPlainSshTerminalButton } from '@/components/plain-ssh-terminal/OpenPlainSshTerminalButton'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { SshConnectionStatus } from '../../../../../../../shared/remote-runtime/ssh/ssh-types'
@@ -214,12 +213,6 @@ export function TerminalSshReconnectOverlay({
                   disabled={isConnecting}
                 />
               )}
-              <OpenPlainSshTerminalButton
-                targetId={targetId}
-                targetLabel={targetLabel}
-                status={managedServer}
-                ownerEnvironmentId={sshOwnerEnvironmentId}
-              />
             </div>
           ) : null}
         </div>

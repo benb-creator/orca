@@ -1,3 +1,4 @@
+import '../containers/agent-program-guard'
 import { net } from 'electron'
 import { setDesktopRequest } from '../backend/backend-entry'
 

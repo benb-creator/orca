@@ -24,6 +24,7 @@ import {
 import { claudeSignInFolder } from './bot-tools-claude-sign-in-folder'
 import { cliWithLaunchTools } from './bot-launch-tools'
 import { advanceBotToolsEpoch } from './bot-tools-revision'
+import { assertRunsInContainer } from '../../containers/container-only'
 
 const LoginStarted = lazyZodSchema(() => z.object({ authorizationUrl: z.string() }))
 
@@ -259,6 +260,7 @@ async function claudeLogin(
   servers: readonly BotToolServer[],
   name: string
 ): Promise<{ authorizationUrl: string | null; finished: Promise<boolean> }> {
+  assertRunsInContainer()
   const folder = await claudeSignInFolder(cli, servers)
   // Windows has no sh for the helper, so Claude opens the browser there itself.
   const capture = process.platform !== 'win32'

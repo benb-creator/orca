@@ -1,4 +1,5 @@
 import { assertWslNotLatchedAbsent } from '@orca/process-host/wsl-not-installed-latch'
+import { guardedProgram } from '../containers/agent-program-refusal'
 import { monotonicNow } from '#shared/concurrency/deadline-settle-notifier'
 import { errorMessage } from '#shared/errors/error-message'
 import { LazyWorkerThreadHost } from '../worker-threads/lazy-worker-thread-host'
@@ -326,7 +327,7 @@ export function spawnProcessOnWorkerThread(
 ): WorkerThreadChildProcess {
   // The worker has its own module state, so only main knows WSL was proven absent.
   assertWslNotLatchedAbsent(spec.program)
-  return (host ?? shared()).spawn(spec)
+  return (host ?? shared()).spawn({ ...spec, program: guardedProgram(spec.program) })
 }
 
 /** Resolves true once a spawn would reach a worker that loaded its entry; false means spawn locally. */

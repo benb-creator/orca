@@ -36,6 +36,7 @@ import { loadHeadlessEmulator } from '../../daemon/emulation/headless-emulator-l
 import { loadLocalPtyRuntimeSpawn } from './local-pty-runtime-spawn'
 import { destroyPtyProcess } from './local-pty-termination'
 import { updateHistoryEnvForFallback } from '../../pty/history/terminal-history'
+import { assertRunsInContainer } from '../../containers/container-only'
 import type { PtySpawnOptions } from '../pty/provider-contract'
 import type { PtySpawnResult } from '../pty/spawn-result'
 
@@ -43,6 +44,7 @@ export async function spawnLocalPty(
   args: PtySpawnOptions,
   getOptions: () => LocalPtyProviderOptions
 ): Promise<PtySpawnResult> {
+  assertRunsInContainer()
   if (isHostStoppingOrShuttingDown()) {
     throw new Error('Local terminal startup canceled')
   }

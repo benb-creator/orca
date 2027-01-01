@@ -1,3 +1,4 @@
+import { runsInContainer } from '../../../containers/container-only'
 import { registerLazyRuntimeEnvironmentHandlers } from '../lazy-runtime-environment-handlers'
 import { noteWslHostWorktreeListing } from '../../../host-repo-catalog-snapshot/wsl-host-worktree-listing-observer'
 import { recordHostRepoCatalogAnswer } from '../../../host-repo-catalog-snapshot/host-repo-catalog-snapshot-recorder'
@@ -94,6 +95,15 @@ type WindowHost = {
 
 let stopPairedTeammateViewSwitch: (() => void) | null = null
 
+/** A server that somebody started elsewhere may run agents directly on that computer. */
+function assertServersRunInContainers(): void {
+  if (!runsInContainer()) {
+    throw new Error(
+      'Orca works on other computers only in a container. Please add the computer as a machine, with its host name and user name.'
+    )
+  }
+}
+
 export function registerRuntimeEnvironmentConnectivityHandlers(
   { store, getUserDataPath, invalidateTransport }: ConnectivityHandlerOptions,
   { ipc, isHostWindowDocument, isFullTrustDocument }: WindowHost
@@ -130,6 +140,7 @@ export function registerRuntimeEnvironmentConnectivityHandlers(
       if (!isFullTrustDocument(event)) {
         throw new Error('Adding a paired server requires a full Orca window.')
       }
+      assertServersRunInContainers()
       // An unverified code must not replace a working pairing.
       const environment = await addEnvironmentFromPairingCode(getUserDataPath(), {
         ...args,
@@ -145,6 +156,7 @@ export function registerRuntimeEnvironmentConnectivityHandlers(
       if (!isFullTrustDocument(event)) {
         throw new Error('Adding a paired server requires a full Orca window.')
       }
+      assertServersRunInContainers()
       const result = await verifyAndAddRuntimeEnvironmentFromPairingCode(getUserDataPath(), args)
       if (result.ok) {
         await publishVerifiedPairing(

@@ -1,3 +1,4 @@
+import '../containers/agent-program-guard'
 import type { AgentSessionResumeTrigger } from '#shared/agent-session/lifecycle/resume/agent-session-resume-marker'
 import type { ElectronRequestFactory } from '../host/electron-client-request-fetch'
 import { BACKEND_RUNTIME_CONTROL_NOTIFY_METHOD } from '#shared/backend/backend-document-ipc'

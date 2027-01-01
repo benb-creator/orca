@@ -10,7 +10,6 @@ import {
 } from './SshHostKeepServerVersionDialog'
 import { SshHostDeltaMoveDialog } from './SshHostDeltaMoveDialog'
 import { SshHostNodeMirrorAction } from '../../../ssh-host-recovery/SshHostNodeMirrorAction'
-import { OpenPlainSshTerminalButton } from '../../../plain-ssh-terminal/OpenPlainSshTerminalButton'
 import {
   canMoveSshHostAnyway,
   SshHostMoveAnywayDialog
@@ -70,11 +69,6 @@ export function SshTargetServerStatusLine({
           {t('auto.components.settings.moveAnyway.action', 'Move anyway…')}
         </Button>
       ) : null}
-      <OpenPlainSshTerminalButton
-        targetId={target.id}
-        targetLabel={target.label}
-        status={state?.managedServer}
-      />
       {onOpenDialog && canRecoverSshHostServer(state?.managedServer, state?.remotePlatform) ? (
         <Button type="button" size="xs" variant="outline" onClick={() => onOpenDialog('recover')}>
           {t('auto.components.settings.recoverServer.action', 'Recover server…')}

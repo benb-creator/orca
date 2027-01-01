@@ -4,6 +4,7 @@ import {
   getHostDaemonLaunchSignal,
   isHostShuttingDown
 } from '../host/host-shutdown-state'
+import { assertRunsInContainer } from '../containers/container-only'
 import { spawnProcess } from '@orca/process-host'
 import type { ChildProcess } from 'node:child_process'
 import { dirname } from 'node:path'
@@ -85,6 +86,7 @@ export function spawnProviderProcess(
   allowHost = true,
   relayScope?: boolean
 ): ProviderChild {
+  assertRunsInContainer()
   assertProviderSpawnAllowed()
   const bootId = spec.supervised && !spec.scriptOwner ? providerOwnershipBootId() : null
   const child = spawnChild(spec, spawnImpl, allowHost, bootId, relayScope)

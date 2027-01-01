@@ -25,6 +25,7 @@ import type { DaemonPtySpawnResult } from './daemon-pty-spawn-result'
 import type { ColdRestoreInfo } from '../../history/restoration/terminal-history-cold-restore-info'
 import type { HistoryReader } from '../../history/restoration/history-reader'
 import type { HistoryManager } from '../../history/storage/history-manager'
+import { assertRunsInContainer } from '../../../containers/container-only'
 import { mintPtySessionId } from '../../sessions/pty-session-id'
 import { resolveDaemonPtyStartupBarrier } from './daemon-pty-startup-barrier-request'
 import {
@@ -80,6 +81,7 @@ export class DaemonPtySessionSpawn {
   }
 
   async spawn(opts: PtySpawnOptions): Promise<PtySpawnResult> {
+    assertRunsInContainer()
     this.assertSpawnAdmission()
     const sessionId = opts.sessionId ?? mintPtySessionId(opts.worktreeId)
     const operation = this.parts.pendingSpawns.open(sessionId, Boolean(opts.agentSessionEnsure))

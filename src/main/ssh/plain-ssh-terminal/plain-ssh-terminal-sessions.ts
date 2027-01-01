@@ -9,6 +9,7 @@ import type {
 import { errorMessage } from '#shared/errors/error-message'
 import { isInheritedVsCodeGitAskpassDead } from '../../pty/shell-startup/vscode-git-askpass-env'
 import { buildInheritedLocalPtyEnvironment } from '../../providers/local-pty/local-pty-spawn-environment'
+import { assertRunsInContainer } from '../../containers/container-only'
 import { spawnPtyExecutable } from '../../providers/local-pty/local-pty-executable-spawn'
 import { destroyPtyProcess } from '../../providers/local-pty/local-pty-termination'
 import { buildPlainSshTerminalArgs } from './plain-ssh-terminal-args'
@@ -110,6 +111,8 @@ export async function openPlainSshTerminal(
   request: { targetId: unknown; cols: unknown; rows: unknown; owner: number },
   sink: PlainSshTerminalSink
 ): Promise<PlainSshTerminalOpenResult> {
+  // It would be a shell on the machine itself.
+  assertRunsInContainer()
   const targetId = typeof request.targetId === 'string' ? request.targetId : ''
   const target = targetId ? deps.getTarget(targetId) : undefined
   // Internal server-owned SSH hops are not user hosts.
