@@ -22,11 +22,14 @@ export function toastSshConnectFailure(
   }
   const text = sshTargetConnectFailureText(targetId, error, fallback)
   const recovery = thisComputerNodeMirrorRecovery(status, ownerEnvironmentId)
+  // The user may look elsewhere while a host connects, so the reason stays until it is closed.
+  const lasting = { id: `ssh-connect-failure:${targetId}`, duration: Number.POSITIVE_INFINITY }
   if (!recovery) {
-    toast.error(text)
+    toast.error(text, lasting)
     return
   }
   toast.error(text, {
+    ...lasting,
     action: {
       label: nodeMirrorRecoveryLabel(recovery),
       onClick: () => runNodeMirrorRecovery(targetId)

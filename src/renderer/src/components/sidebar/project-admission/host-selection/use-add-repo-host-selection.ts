@@ -219,7 +219,7 @@ export function useAddRepoHostSelection({
           setSshConnectionState(parsed.targetId, state)
         }
         if (state?.status !== 'connected') {
-          return false
+          throw new Error(state?.error ?? 'The host did not connect.')
         }
         setSelectedAddProjectHostId(hostId)
         setStep('add')
