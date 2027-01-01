@@ -53,6 +53,10 @@ export class VadPauseSegmenter {
     return this.inSpeech && (this.vadFailed || this.speechFrames >= this.minSpeechFrames)
   }
 
+  openPhrase(): Float32Array {
+    return this.phrase.peek()
+  }
+
   /** Return the phrases that ended (or reached the decode bound) within these samples. */
   async push(samples: Float32Array, signal?: AbortSignal): Promise<Float32Array[]> {
     if (this.vadFailed) {

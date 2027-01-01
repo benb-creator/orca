@@ -43,6 +43,11 @@ export class OfflineAudioChunker {
     return ready
   }
 
+  /** A copy of the audio held so far; it stays held. */
+  peek(): Float32Array {
+    return joinAudio(this.buffered).slice()
+  }
+
   /** Return the remaining audio, below the chunk limit. */
   flush(): Float32Array | null {
     if (this.bufferedSamples === 0) {
@@ -93,6 +98,8 @@ export class OfflineAudioChunker {
 export type AudioSegmenter = {
   readonly heldSamples: number
   readonly phraseOpen?: boolean
+  /** The audio of the phrase still being spoken. */
+  openPhrase?(): Float32Array
   push(samples: Float32Array, signal?: AbortSignal): Float32Array[] | Promise<Float32Array[]>
   flush(): Float32Array[] | Promise<Float32Array[]>
 }

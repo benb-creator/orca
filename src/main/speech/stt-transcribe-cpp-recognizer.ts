@@ -8,12 +8,15 @@ import { type LiveDecode, warmUpLiveDecode } from './stt-live-decode'
 import { loadSileroVad } from './stt-vad-pause-segmenter'
 import type { SttRecognizer, SttRecognizerInit, SttRecognizerPost } from './stt-recognizer'
 import {
+  COMMIT_AFTER_QUIET_SECONDS,
   COMMIT_AFTER_SECONDS,
   createStreamCoverage,
   dropStreamCoverage,
   LIVE_COMMIT_BY_SECONDS,
   notePhraseDecodeSpeed,
+  notePreview,
   performanceCoreThreads,
+  previewDue,
   SILENCE_COVERAGE_REPORT_SECONDS,
   type StreamCoverage
 } from './stt-transcribe-cpp-stream'
@@ -139,6 +142,10 @@ export async function createTranscribeCppRecognizer(
         ? texts[0]
         : (await transcribeChunk(joinAudio(audio), stream.options, signal)).trim()
     if (!canceled.has(streamId)) {
+      if (!text) {
+        // An empty chunk reaches no client, so it can't take back the live text itself.
+        post({ type: 'partial', streamId, text: '' })
+      }
       report(streamId, stream, text, position(stream, undecoded))
     }
   }
@@ -198,6 +205,25 @@ export async function createTranscribeCppRecognizer(
     const dropped = position(stream, 0) - stream.reportedSamples
     if (stream.span.samples === 0 && dropped >= SILENCE_COVERAGE_REPORT_SECONDS * modelRate) {
       report(streamId, stream, '', position(stream, 0))
+    }
+  }
+
+  /** Shows the words of the phrase still being spoken; its end decodes it again for good. */
+  const preview = async (streamId: string, stream: StreamCoverage) => {
+    const startedAt = performance.now()
+    const audio = previewDue(stream, startedAt) && stream.segmenter.openPhrase?.()
+    if (!audio) {
+      return
+    }
+    const signal = controllers.get(streamId)?.signal
+    const text = (await transcribeChunk(audio, stream.options, signal)).trim()
+    notePreview(stream, startedAt, performance.now())
+    if (text && !canceled.has(streamId)) {
+      post({
+        type: 'partial',
+        streamId,
+        text: [...stream.span.texts, text].reduce(appendDictationText, '')
+      })
     }
   }
 
@@ -285,6 +311,15 @@ export async function createTranscribeCppRecognizer(
       }
       const textless = !phraseText && stream.span.samples > 0
       notePendingSpeech(streamId, stream, !!stream.segmenter.phraseOpen || textless)
+      if (!phraseText || !stream.vad) {
+        return
+      }
+      const quiet = stream.resampledSamples - stream.decodedSamples
+      if (!stream.segmenter.phraseOpen && quiet >= COMMIT_AFTER_QUIET_SECONDS * modelRate) {
+        await commit(streamId, stream, 0)
+      } else {
+        await preview(streamId, stream)
+      }
     },
     async finish(streamId) {
       const stream = closeStream(streamId)

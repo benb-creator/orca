@@ -12,8 +12,14 @@ export const SLOW_PHRASE_DECODES_BEFORE_NO_CUTS = 2
 export const SILENCE_COVERAGE_REPORT_SECONDS = 5
 // The CPU fallback keeps uncommitted audio for a replay and takes over 30 s of it for a stalled GPU.
 export const COMMIT_AFTER_SECONDS = 20
+// Silence this long after a phrase was cut at its pause commits it, so a short sentence does not wait for more speech.
+export const COMMIT_AFTER_QUIET_SECONDS = 0.6
 // A live dictation with no quiet to commit at restarts its stream by then, at a pause if it can.
 export const LIVE_COMMIT_BY_SECONDS = 25
+// Words show as they are spoken, so an open phrase decodes again and again; the rest in between, as long
+// as the decode, lets the audio that came in meanwhile through.
+const PREVIEW_EVERY_MS = 100
+const PREVIEW_REST_FACTOR = 1
 
 // Past ~8 threads decode slowed 2-4x under load in the 2026-11 benchmark; E-cores and SMT siblings
 // don't help. Half the logical CPUs is close to the performance cores on Apple silicon and SMT x86.
@@ -36,6 +42,8 @@ export type StreamCoverage = {
   decodedSamples: number
   slowPhraseDecodes: number
   speechPending: boolean
+  /** When the phrase still being spoken may decode again for live text. */
+  nextPreviewAt: number
   /** Phrases since the last commit and their live text. */
   span: { audio: Float32Array[]; samples: number; texts: string[] }
 }
@@ -62,6 +70,7 @@ export function createStreamCoverage(params: {
     decodedSamples: 0,
     slowPhraseDecodes: 0,
     speechPending: false,
+    nextPreviewAt: 0,
     span: { audio: [], samples: 0, texts: [] }
   }
   if (vadConfig && !live) {
@@ -78,6 +87,19 @@ export function createStreamCoverage(params: {
 export function dropStreamCoverage(stream: StreamCoverage): void {
   stream.vad?.dispose()
   stream.live?.reset()
+}
+
+export function previewDue(stream: StreamCoverage, now: number): boolean {
+  return (
+    stream.segmenter.phraseOpen === true &&
+    now >= stream.nextPreviewAt &&
+    stream.slowPhraseDecodes < SLOW_PHRASE_DECODES_BEFORE_NO_CUTS
+  )
+}
+
+export function notePreview(stream: StreamCoverage, startedAt: number, endedAt: number): void {
+  stream.nextPreviewAt =
+    endedAt + Math.max(PREVIEW_EVERY_MS, PREVIEW_REST_FACTOR * (endedAt - startedAt))
 }
 
 export function notePhraseDecodeSpeed(
