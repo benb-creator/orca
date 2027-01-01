@@ -2,6 +2,7 @@ import { access, chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
+import { listEnvironments } from '#shared/remote-runtime/host-store/runtime-environment-store'
 import { getManagedOrcadFenceEnvironmentId } from '#shared/remote-runtime/ssh/managed-orcad-ssh-owner'
 import type { SshContainerQuestion, SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
 import type { SshConnectionCallbacks } from '../ssh/connection/ssh-connection-callbacks'
@@ -70,7 +71,7 @@ export async function dialTargetInContainer(
       askContainer: async (machineName, names) =>
         (picked = await ask('container', machineName, names))
     })
-    const label = rememberContainer(target, picked, ready)
+    const label = await rememberContainer(target, picked, ready)
     const configFile = await writeContainerSshConfig(
       join(root, target.id),
       identityFile,
@@ -96,11 +97,12 @@ export async function dialTargetInContainer(
 }
 
 /** Saves what the user picked, and returns the label of the host, which names the container. */
-function rememberContainer(
+async function rememberContainer(
   target: SshTarget,
   picked: string | null,
   { container, folder }: ReadyContainer
-): string {
+): Promise<string> {
+  const servers = await listEnvironments(getAppEnvironment().getPath('userData'))
   const saved = persistedStore?.getSshTarget(target.id)
   if (!saved) {
     return target.label
@@ -108,7 +110,9 @@ function rememberContainer(
   const isOwn = container.id === container.name
   const inUse = saved.containerInUse
   const label = labelWithContainer(saved.label, isOwn ? undefined : container.name, inUse?.name)
-  const environmentId = getManagedOrcadFenceEnvironmentId(saved)
+  const claimed = getManagedOrcadFenceEnvironmentId(saved)
+  // The first connect claims an id before there is a server; only a listed one is anywhere.
+  const environmentId = servers.some(({ id }) => id === claimed) ? claimed : null
   // A host without this note was set up when there was only Orca's own container.
   const isElsewhere = environmentId && (inUse ? inUse.id !== container.id : !isOwn)
   persistedStore?.parts.sshTargets.updateSshTarget(target.id, {
@@ -122,7 +126,7 @@ function rememberContainer(
       console.warn('[containers] Could not set up the server in the other container:', error)
     )
     throw new Error(
-      `Orca now sets up its server in the container ${container.name}, then it connects again by itself.`
+      `Please wait. Orca sets up its server in the container ${container.name} and then connects by itself.`
     )
   }
   return label
