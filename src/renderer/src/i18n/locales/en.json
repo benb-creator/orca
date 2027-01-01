@@ -26198,6 +26198,20 @@
       "stopButtons": {
         "chat": "Stop this chat",
         "all": "Stop this chat and its subagents"
+      },
+      "takeOver": {
+        "runs": "Runs in Claude Code outside of Orca. Your next message takes it over.",
+        "ending": "Taking over from Claude Code…",
+        "title": "Claude Code is still working",
+        "titleWaiting": "Claude Code waits for an answer",
+        "question": "Taking over now ends its current work, with its sub-agents and background commands.",
+        "now": "Take over now",
+        "wait": "Wait until it is idle",
+        "waiting": "Your message is sent as soon as Claude Code is idle.",
+        "cancel": "Cancel",
+        "failed": "Claude Code did not end.",
+        "keepsContainer": "Claude Code keeps the container running here, so it is not ended. You can continue as a copy.",
+        "copy": "Continue as a copy"
       }
     },
     "tab": {

@@ -1,4 +1,8 @@
 import { useNativeChatMovedPlace } from './move/use-native-chat-moved-place'
+import {
+  useClaudeSessionOutside,
+  useClaudeSessionTakeOver
+} from './take-over/use-claude-session-take-over'
 import { QueuedMessagesBlockedReason } from './queue/NativeChatQueuedMessageRowTools'
 import { useContext } from 'react'
 import { useNativeChatStructuredSessionController } from './use-native-chat-structured-session-controller'
@@ -249,7 +253,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
   )
   useVisibleChatHostAgents(props.target, props.isVisible, props.sessionId)
   const forks = useNativeChatPaneFork(activeProps, controller, ownerWorktreeId)
-  const transport = useNativeChatStructuredComposerTransport({
+  const claudeOutside = useClaudeSessionOutside(props)
+  const directTransport = useNativeChatStructuredComposerTransport({
     props: activeProps,
     controller,
     forks,
@@ -263,8 +268,17 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     onError: reportComposerError,
     reveal: submits,
     sendBlockedReason:
-      movedPlace?.sendBlockedReason ?? hostSendGate.sendBlockedReason ?? install.sendBlockedReason
+      movedPlace?.sendBlockedReason ??
+      claudeOutside.sendBlockedReason ??
+      hostSendGate.sendBlockedReason ??
+      install.sendBlockedReason
   })
+  const { transport, notices: takeOverNotices } = useClaudeSessionTakeOver(
+    props,
+    claudeOutside,
+    directTransport,
+    forks.fork
+  )
   const continuation = useNativeChatInterruptedContinuation({
     ...controller,
     target: props.target,
@@ -299,7 +313,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     kickoffSignIn: bot.signInOwed,
     fork: forks.fork
   })
-  const notices = movedPlace?.notices ?? paneNotices
+  const notices = movedPlace?.notices ?? [...takeOverNotices, ...paneNotices]
   const usageProviderProps = {
     recovery: controller,
     pane: activeProps,
