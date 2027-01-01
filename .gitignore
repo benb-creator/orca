@@ -71,6 +71,7 @@ ehthumbs.db
 desktop.ini
 
 .oxlintcache
+/.cache/tools/
 /.cache/vite/
 /.cache/vite.lock/
 /.cache/typecheck/

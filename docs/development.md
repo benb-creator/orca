@@ -65,8 +65,17 @@ pnpm dev:fresh [--keep] [--seed-from[=<profile dir>]]   # temporary profile, rem
 - Local installs use pnpm's global virtual store (`~/pnpm/store`) shared by all worktrees. Do not keep a `node_modules` in your home directory: it hides missing-dependency bugs. Set `ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0` in your shell to opt out.
 - Before a cross-architecture build (including `pnpm build:mac`, which builds x64 and arm64), run `pnpm install:release`.
 - On macOS, `pnpm build` and `pnpm build:native` build universal (arm64 + x86_64) Swift helpers, which need full Xcode. If the Command Line Tools are the active developer directory, run `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer pnpm build` or `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
+- To build the Linux packages without installing anything globally, run these in the checkout. They need Node 24, `base-devel` and `python`; Bun and Rust come along.
+
+  ```bash
+  npm install --prefix .cache/tools pnpm@12.18.0
+  export PATH="$PWD/.cache/tools/node_modules/.bin:$PATH" ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0
+  pnpm install
+  pnpm build:linux
+  ```
+
 - `pnpm build:linux` writes an AppImage and a Pacman package (`orca-ide-<version>-x86_64.pkg.tar.zst`, install with `sudo pacman -U`) to `dist/`. The Pacman package needs `bsdtar`, which Arch and Manjaro ship. `pnpm build:mac` writes the DMG and must run on a Mac.
-- Both also build the Orca server that runs in the containers. This needs a running Docker daemon that you can use without `sudo`. On Linux it is built for this computer's processor type, on a Mac for both. `ORCA_SERVER_ARCHES=x64,arm64` builds both on Linux too, which needs `qemu-user-static-binfmt`.
+- Both also build the Orca server that runs in the containers. This needs Docker that works without `sudo`: `docker ps` must succeed. On Linux it is built for this computer's processor type, on a Mac for both. `ORCA_SERVER_ARCHES=x64,arm64` builds both on Linux too, which needs `qemu-user-static-binfmt`.
 - On Linux, `pnpm build`, `pnpm build:native`, and packaging need a running Docker daemon for the clipboard helper. For native Wayland development, run `pnpm build:native` before `pnpm dev`. See the [clipboard build guide](../native/wayland-clipboard/README.md#building-and-testing).
 
 ## Scripts You Will Use
