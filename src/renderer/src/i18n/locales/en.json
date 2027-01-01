@@ -37591,10 +37591,13 @@
       "detail": "Docker container",
       "folder": "Folder on the machine",
       "folderExample": "/srv/orca",
-      "folderHelp": "Your projects and worktrees on this machine go here. In your own container, this is a folder inside it. If empty, Orca asks when it connects.",
+      "folderHelp": "Your projects and worktrees on this machine go here. If empty, Orca asks when it connects.",
+      "folderInside": "Folder in the container {{container}}",
+      "folderInsideExample": "/workspace",
+      "folderInsideHelp": "Your projects and worktrees go here. The path is the one that programs in the container see. If empty, Orca asks when it connects.",
       "folderTitle": "Choose a folder for Orca",
       "folderQuestion": "Your projects and worktrees go there. It is a folder on {{machine}}.",
-      "folderQuestionInside": "Your projects and worktrees go there. Give a folder in the container {{container}}, or one on {{machine}} that the container can use too.",
+      "folderQuestionInside": "Your projects and worktrees go there. It is a folder in the container {{container}} on {{machine}}.",
       "setup": {
         "connecting": "Connecting to {{host}}",
         "connected": "Connected to {{host}}",
@@ -37613,6 +37616,7 @@
       "existingChoice": "{{name}}, with its Claude Code sessions",
       "ownChoice": "Orca’s own container",
       "folderLabel": "Full path of the folder",
+      "folderLabelInside": "Full path in the container",
       "sharedFolders": "Shared folders",
       "sharedFoldersExample": "~/projects, /srv/data",
       "sharedFoldersHelp": "Folders of this machine that its container can use, separated by commas. Projects and worktrees are always shared. A change restarts the container at the next connection."

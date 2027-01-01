@@ -25,7 +25,9 @@ export async function pickedFolder(
     if ('folder' in checked) {
       return checked.folder
     }
-    asked = { ...question, suggested: answer, problem: checked.problem }
+    // A saved folder that fails is mostly one of the machine, so offer what the container has.
+    const suggested = (answer === saved?.trim() && question.suggested) || answer
+    asked = { ...question, suggested, problem: checked.problem }
     answer = undefined
   }
 }

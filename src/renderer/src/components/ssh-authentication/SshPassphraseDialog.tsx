@@ -170,7 +170,7 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
             ) : isFolder && request.container ? (
               t(
                 'hosts.container.folderQuestionInside',
-                'Your projects and worktrees go there. Give a folder in the container {{container}}, or one on {{machine}} that the container can use too.',
+                'Your projects and worktrees go there. It is a folder in the container {{container}} on {{machine}}.',
                 { container: request.container, machine: request.detail }
               )
             ) : isFolder ? (
@@ -220,7 +220,9 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
               className="text-[11px] font-medium text-muted-foreground mb-1 block whitespace-pre-wrap break-words"
             >
               {isFolder
-                ? t('hosts.container.folderLabel', 'Full path of the folder')
+                ? request.container
+                  ? t('hosts.container.folderLabelInside', 'Full path in the container')
+                  : t('hosts.container.folderLabel', 'Full path of the folder')
                 : isKeyboardInteractive
                   ? request.detail
                   : isPassword
@@ -250,7 +252,9 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
               }}
               placeholder={
                 isFolder
-                  ? t('hosts.container.folderExample', '/srv/orca')
+                  ? request.container
+                    ? t('hosts.container.folderInsideExample', '/workspace')
+                    : t('hosts.container.folderExample', '/srv/orca')
                   : isKeyboardInteractive
                     ? t('auto.components.settings.SshPassphraseDialog.456516603b', 'Enter response')
                     : isPassword
