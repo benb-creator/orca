@@ -6,6 +6,7 @@ import { isTuiAgentEnabled } from '#shared/agent-launch/catalog/tui-agent-select
 import { hasExplicitTuiLaunchCommand } from '#shared/agent-launch/startup/tui-agent-launch-command-override'
 import { compareAppVersions } from '#shared/app-lifecycle/identity/app-version'
 import { supportsAgentCliAutoUpdate } from '../runtime/host-runtime-capabilities'
+import { runsInOwnContainer } from '../containers/container-only'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
 import {
@@ -124,6 +125,7 @@ export async function isAgentCliAutoUpdateEligible({
   if (
     agent !== 'claude' ||
     !supportsAgentCliAutoUpdate() ||
+    !runsInOwnContainer() ||
     (!remote && resolveAgentCliUpdateMode(settings) === 'off') ||
     !isTuiAgentEnabled(agent, settings.disabledTuiAgents) ||
     hasExplicitTuiLaunchCommand(settings, agent) ||
