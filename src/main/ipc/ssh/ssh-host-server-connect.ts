@@ -18,6 +18,7 @@ import {
   isSshHostKeptForBridgedTerminals,
   setSshHostServerStatus
 } from '../../ssh/host-server/ssh-host-server-status'
+import { preferThisComputerByDefault } from '../../containers/this-computer-target'
 import { connectionManager } from '../../ssh/application/ssh-application-context'
 import { broadcastSshState, getPublicSshState } from '../../ssh/application/ssh-renderer-broadcast'
 import { isAuthError } from '../../ssh/connection/reconnect/ssh-reconnect-error-classification'
@@ -95,6 +96,7 @@ export function publishManagedServerConnect(
     managedServer
   }
   broadcastSshState(targetId, state)
+  preferThisComputerByDefault(targetId, environmentId)
   return getPublicSshState(targetId) ?? state
 }
 

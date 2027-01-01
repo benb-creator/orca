@@ -260,7 +260,7 @@ export function AddHostSubmenuRow({
           {onAddSshHost ? (
             <RunTargetRow
               icon={<Server className="size-3.5 shrink-0 text-muted-foreground" />}
-              label={t('auto.components.NewWorkspaceComposerCard.addSshHost', 'Add SSH host')}
+              label={t('auto.components.NewWorkspaceComposerCard.addSshHost', 'Add machine')}
               detail={t(
                 'auto.components.NewWorkspaceComposerCard.addSshHostHint',
                 'Connect over SSH'

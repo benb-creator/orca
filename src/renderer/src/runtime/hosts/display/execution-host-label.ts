@@ -73,6 +73,9 @@ export function translateExecutionHostDetail(detail: string, t: Translate = tran
   if (detail === 'This computer') {
     return t('auto.components.sidebar.hostSection.thisComputer', 'This computer')
   }
+  if (detail === 'Docker container') {
+    return t('hosts.container.detail', 'Docker container')
+  }
   if (detail === RELAYED_WSL_HOST_DETAIL) {
     return formatRelayedWslHostDetail(t)
   }

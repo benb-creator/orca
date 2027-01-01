@@ -20,6 +20,7 @@ import type {
   PrepareCodexSessionResume
 } from '../pty/host-env/types'
 import { registerLazyDaemonManagementHandlers } from '../ipc/pty/ipc/lazy-pty-management-ipc'
+import { ensureThisComputerTarget } from '../containers/this-computer-target'
 import { registerLazyOrEagerSshHandlers } from '../ipc/ssh/lazy-ssh-handlers'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { hasWorkingUpdateAgents } from '../updater/lifecycle/update-agent-activity'
@@ -141,6 +142,7 @@ export async function attachMainWindowServices(
   } else {
     void hydrateLocalPty()
   }
+  ensureThisComputerTarget(store)
   const sshReady = registerLazyOrEagerSshHandlers(
     store,
     () => mainWindow,

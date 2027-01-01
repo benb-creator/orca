@@ -14,6 +14,8 @@ export type EditingTarget = {
   gssapiAuthentication: boolean
   proxyCommand: string
   jumpHost: string
+  /** Comma-separated, as typed. */
+  sharedFolders: string
   systemSshConnectionReuse: boolean
   systemSshProxyConnectionReuse: boolean
   allowRemoteCliControl: boolean
@@ -30,6 +32,7 @@ export const EMPTY_FORM: EditingTarget = {
   gssapiAuthentication: false,
   proxyCommand: '',
   jumpHost: '',
+  sharedFolders: '',
   systemSshConnectionReuse: true,
   systemSshProxyConnectionReuse: false,
   allowRemoteCliControl: true,
@@ -49,6 +52,7 @@ export function getEditingTargetForSshTarget(target: SshTarget): EditingTarget {
     gssapiAuthentication: target.gssapiAuthentication === true,
     proxyCommand: target.proxyCommand ?? '',
     jumpHost: target.jumpHost ?? '',
+    sharedFolders: target.sharedFolders?.join(', ') ?? '',
     systemSshConnectionReuse: target.systemSshConnectionReuse !== false,
     systemSshProxyConnectionReuse: target.systemSshProxyConnectionReuse === true,
     allowRemoteCliControl: isRemoteCliControlAllowed(target),
@@ -159,6 +163,14 @@ export function getSshTargetDraftConnectionFields(
   }
 }
 
+export function getSshTargetDraftSharedFolders(draft: EditingTarget): string[] | undefined {
+  const folders = draft.sharedFolders
+    .split(',')
+    .map((folder) => folder.trim())
+    .filter(Boolean)
+  return folders.length > 0 ? folders : undefined
+}
+
 /** Explorer's "Copy as path" adds quotes that ssh would read as part of the file name. */
 export function getSshTargetDraftIdentityFile(draft: EditingTarget): string | undefined {
   return withoutPastedWindowsPathWrapping(draft.identityFile).trim() || undefined
@@ -182,6 +194,7 @@ export function hasAdvancedConnectionValues(form: EditingTarget): boolean {
   return (
     form.proxyCommand.trim().length > 0 ||
     form.jumpHost.trim().length > 0 ||
+    form.sharedFolders.trim().length > 0 ||
     !form.systemSshConnectionReuse ||
     !form.allowRemoteCliControl ||
     !form.reconnectOnLaunch
@@ -191,6 +204,7 @@ export function hasAdvancedConnectionValues(form: EditingTarget): boolean {
 export function isSshTargetFormDirty(current: EditingTarget, baseline: EditingTarget): boolean {
   return (
     current.label !== baseline.label ||
+    current.sharedFolders !== baseline.sharedFolders ||
     current.allowRemoteCliControl !== baseline.allowRemoteCliControl ||
     current.reconnectOnLaunch !== baseline.reconnectOnLaunch ||
     isSshTargetConnectionDirty(current, baseline)

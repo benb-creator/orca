@@ -127,8 +127,8 @@ export function SshTargetForm({
           <DialogHeader className="shrink-0 gap-1.5 border-b border-border/60 px-6 pt-6 pr-12 pb-4 text-left">
             <DialogTitle>
               {isEditing
-                ? t('auto.components.settings.SshTargetForm.editTitle', 'Edit SSH host')
-                : t('auto.components.settings.SshTargetForm.addTitle', 'Add SSH host')}
+                ? t('auto.components.settings.SshTargetForm.editTitle', 'Edit machine')
+                : t('auto.components.settings.SshTargetForm.addTitle', 'Add machine')}
             </DialogTitle>
             <DialogDescription>
               {isEditing
@@ -138,7 +138,7 @@ export function SshTargetForm({
                   )
                 : t(
                     'auto.components.settings.SshTargetForm.addDescription',
-                    'Add a persistent machine you can log into over SSH.'
+                    'Orca logs in with your SSH settings, installs Docker if it’s missing, and runs coding agents in a container there, never on the machine itself.'
                   )}
             </DialogDescription>
             {showEditingChip ? (

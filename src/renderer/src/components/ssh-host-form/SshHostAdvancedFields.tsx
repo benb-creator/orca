@@ -73,6 +73,18 @@ export function SshHostAdvancedFields({
       <CollapsibleContent className="collapsible-height-content">
         <div className="space-y-4 pt-3">
           <SshAdvancedTextField
+            id="add-ssh-shared-folders"
+            label={t('hosts.container.sharedFolders', 'Shared folders')}
+            placeholder={t('hosts.container.sharedFoldersExample', '~/projects, /srv/data')}
+            help={t(
+              'hosts.container.sharedFoldersHelp',
+              'Folders of this machine that its container can use, separated by commas. ~/orca is always shared. A change restarts the container at the next connection.'
+            )}
+            value={form.sharedFolders}
+            disabled={disabled}
+            onChange={(sharedFolders) => onFormChange((f) => ({ ...f, sharedFolders }))}
+          />
+          <SshAdvancedTextField
             id="add-ssh-proxy-command"
             label={t('auto.components.settings.SshTargetForm.c7d0e18ecb', 'Proxy Command')}
             placeholder={t(

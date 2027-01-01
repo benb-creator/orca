@@ -47,7 +47,7 @@ export function AddRemoteHostSshFormPanel({
                 'Add SSH host to {{server}}',
                 { server: serverLabel }
               )
-            : t('auto.components.sidebar.AddRemoteHostDialog.sshTitle', 'Add SSH host')}
+            : t('auto.components.sidebar.AddRemoteHostDialog.sshTitle', 'Add machine')}
         </DialogTitle>
         <DialogDescription>
           {serverLabel
@@ -58,7 +58,7 @@ export function AddRemoteHostSshFormPanel({
               )
             : t(
                 'auto.components.sidebar.AddRemoteHostDialog.sshDescription',
-                'Add a persistent machine you can log into over SSH.'
+                'Orca logs in with your SSH settings, installs Docker if it’s missing, and runs coding agents in a container there, never on the machine itself.'
               )}
         </DialogDescription>
       </DialogHeader>

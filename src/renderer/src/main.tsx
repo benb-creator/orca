@@ -1,5 +1,6 @@
 // Install the import-free hook before react-dom reads it during evaluation; the observer below wraps a per-commit property and can load later.
 import './diagnostics/react-commits/react-devtools-commit-hook-shim'
+import './app-shell/platform/desktop-works-in-containers'
 import './diagnostics/react-commits/react-commit-cascade-observer'
 import './assets/renderer.css'
 import './lib/keyboard-layout/desktop-shortcut-layout'

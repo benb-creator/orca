@@ -1,3 +1,4 @@
+import { offersLocalHost } from '../containers/local-host-offer'
 import {
   LOCAL_EXECUTION_HOST_ID,
   getLocalExecutionHostLabel,
@@ -128,14 +129,16 @@ export function buildExecutionHostRegistry(args: {
   ephemeralVmHosts?: readonly EphemeralVmHostLifecycle[]
 }): ExecutionHostRegistryEntry[] {
   const hosts = new Map<ExecutionHostId, ExecutionHostRegistryEntry>()
-  hosts.set(LOCAL_EXECUTION_HOST_ID, {
-    id: LOCAL_EXECUTION_HOST_ID,
-    kind: 'local',
-    label: args.localHostLabel ?? getLocalExecutionHostLabel(),
-    isDefaultLocalLabel: args.localHostLabelIsDefault ?? args.localHostLabel == null,
-    detail: 'This computer',
-    health: 'local'
-  })
+  if (offersLocalHost()) {
+    hosts.set(LOCAL_EXECUTION_HOST_ID, {
+      id: LOCAL_EXECUTION_HOST_ID,
+      kind: 'local',
+      label: args.localHostLabel ?? getLocalExecutionHostLabel(),
+      isDefaultLocalLabel: args.localHostLabelIsDefault ?? args.localHostLabel == null,
+      detail: 'This computer',
+      health: 'local'
+    })
+  }
 
   for (const environment of args.runtimeEnvironments ?? []) {
     const environmentId = normalizeHostPart(environment.id)
@@ -218,7 +221,7 @@ export function buildExecutionHostRegistry(args: {
       id: toSshExecutionHostId(targetId),
       kind: 'ssh',
       label: args.sshTargetLabels?.get(targetId) || targetId,
-      detail: 'SSH',
+      detail: 'Docker container',
       health: getSshConnectionHealth(state?.status),
       connectionStatus: state?.status
     })

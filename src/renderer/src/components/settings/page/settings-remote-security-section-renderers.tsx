@@ -55,7 +55,7 @@ export function renderSshSettingsSection(
     <SshHostsHeaderSlotProvider>
       <SettingsSection
         id="ssh"
-        title={t('auto.components.settings.Settings.045db77e21', 'SSH hosts')}
+        title={t('auto.components.settings.Settings.045db77e21', 'Machines')}
         description={t(
           'auto.components.settings.Settings.c2ee313198',
           'Use existing machines over SSH for files, terminals, Git, and workspaces.'

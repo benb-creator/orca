@@ -23,6 +23,7 @@ import { extractIpcErrorMessage, readIpcErrorDetail } from '@/runtime/errors/ipc
 import { unwrapRuntimeRpcResult } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { assertRuntimeStatusCompatible } from '@/runtime/rpc/compatibility/runtime-protocol-compat'
 import { toastSshConnectFailure } from '@/ssh/ssh-connect-failure-toast'
+import { offersLocalHost } from '#shared/containers/local-host-offer'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { isWindowsDesktopClient } from '@/lib/files/os-open/windows-path-access'
 import { defaultWslHostForAddProject } from './add-repo-default-wsl-host'
@@ -148,7 +149,8 @@ export function useAddRepoHostSelection({
         ) ??
         selectableHostOptions.find((host) => canSelectAddRepoHost(host)))
   const selectedHostId =
-    selectedHost?.id ?? (isWebClient || requestedHostPending ? null : LOCAL_EXECUTION_HOST_ID)
+    selectedHost?.id ??
+    (isWebClient || requestedHostPending || !offersLocalHost() ? null : LOCAL_EXECUTION_HOST_ID)
   const displayedHostId = requestedHostPending ? (requestedHost?.id ?? null) : selectedHostId
   const selectedParsedHost = parseExecutionHostId(selectedHostId)
 

@@ -186,7 +186,7 @@ export function AddRepoHostSelector({
                             <span className="truncate">
                               {t(
                                 'auto.components.sidebar.AddRepoHostSelector.addSshHost',
-                                'Add SSH host'
+                                'Add machine'
                               )}
                             </span>
                           </button>

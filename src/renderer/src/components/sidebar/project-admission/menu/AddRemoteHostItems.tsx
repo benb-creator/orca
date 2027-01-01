@@ -22,25 +22,12 @@ export function AddRemoteHostItems({
       <DropdownMenuItem onSelect={() => onSelect('ssh')}>
         <span className="flex flex-col items-start gap-0.5 py-0.5">
           <span className="text-xs font-medium text-foreground">
-            {t('auto.components.sidebar.AddRepoHostSelector.addSshHost', 'Add SSH host')}
+            {t('auto.components.sidebar.AddRepoHostSelector.addSshHost', 'Add machine')}
           </span>
           <span className="text-[11px] text-muted-foreground">
             {t(
               'auto.components.sidebar.AddRepoHostSelector.addSshHostDetail',
               'Connect to a machine over SSH.'
-            )}
-          </span>
-        </span>
-      </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => onSelect('server')}>
-        <span className="flex flex-col items-start gap-0.5 py-0.5">
-          <span className="text-xs font-medium text-foreground">
-            {t('auto.components.sidebar.AddRepoHostSelector.addRemoteServer', 'Add remote server')}
-          </span>
-          <span className="text-[11px] text-muted-foreground">
-            {t(
-              'auto.components.sidebar.AddRepoHostSelector.addRemoteServerDetail',
-              'Orca on another computer, no SSH needed.'
             )}
           </span>
         </span>

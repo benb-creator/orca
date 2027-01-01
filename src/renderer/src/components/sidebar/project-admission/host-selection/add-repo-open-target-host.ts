@@ -2,12 +2,14 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '#shared/execution-host/execution-host'
+import { offersLocalHost } from '#shared/containers/local-host-offer'
 import type { SidebarHostOption } from '../../worktree-list/controls/sidebar-host-options'
 import { canConnectAddRepoHost, canSelectAddRepoHost } from './add-repo-host-availability'
 
 /**
  * The host Add project opens on: the host it was opened for, then the contextual host, then the
  * Windows runtime's default WSL host, then the focused host, then this computer (or the paired web runtime).
+ * A desktop has no work of its own on this computer: its first machine stands there instead.
  */
 export function addRepoOpenTargetHostId({
   preferredHost,
@@ -44,6 +46,11 @@ export function addRepoOpenTargetHostId({
   }
   if (focusedHost && selectableHosts.includes(focusedHost) && canSelectAddRepoHost(focusedHost)) {
     return focusedHost.id
+  }
+  if (!isWebClient && !offersLocalHost()) {
+    const machine =
+      selectableHosts.find(canSelectAddRepoHost) ?? selectableHosts.find(canConnectAddRepoHost)
+    return machine?.id ?? null
   }
   return pairedWebRuntimeHost?.id ?? (isWebClient ? null : LOCAL_EXECUTION_HOST_ID)
 }

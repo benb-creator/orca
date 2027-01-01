@@ -1,3 +1,4 @@
+import './app-shell/platform/desktop-works-in-containers'
 import './components/pet/window/pet-window.css'
 import { createRoot } from 'react-dom/client'
 import { ignoreAnimationIterationEvents } from './app-shell/startup/ignore-animation-iteration-events'

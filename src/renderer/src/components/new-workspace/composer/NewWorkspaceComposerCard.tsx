@@ -310,7 +310,6 @@ export default function NewWorkspaceComposerCard(
       }
     },
     handleAddSshHost: () => handleRemoteHostModeChange('ssh'),
-    handleAddRemoteServer: () => handleRemoteHostModeChange('server'),
     handleAddWslDistro: (distro: string) => {
       setAddWslDistro(distro)
       handleRemoteHostModeChange('wsl')

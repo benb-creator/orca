@@ -1,3 +1,4 @@
+import { ensureThisComputerTarget } from '../containers/this-computer-target'
 import { registerBackendWslHosts } from './backend-wsl-ipc-registration'
 import { BackendServerPreview } from './backend-server-preview'
 import { toRemoteRuntimePtyId } from '#shared/remote-runtime/remote-runtime-pty-id'
@@ -149,6 +150,7 @@ async function initializeBackendSsh(options: BackendSshOptions): Promise<void> {
     'ssh:submitCredential',
     (_event, args: { requestId: string; value: string | null }) => submitCredential(args)
   )
+  ensureThisComputerTarget(store)
   const started = startSshApplication({
     onLaunchHoldsReady: options.onLaunchHoldsReady,
     store,

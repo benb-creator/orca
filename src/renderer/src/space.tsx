@@ -1,3 +1,4 @@
+import './app-shell/platform/desktop-works-in-containers'
 import './assets/renderer.css'
 import './lib/keyboard-layout/desktop-shortcut-layout'
 import { StrictMode, useEffect } from 'react'

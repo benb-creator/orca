@@ -43,7 +43,6 @@ type ComposerRunTargetProps = Pick<
   ephemeralVmRecipes: EphemeralVmRecipeOption[]
   handleProjectHostSetupChange: (setupId: string) => void
   handleAddSshHost: () => void
-  handleAddRemoteServer: () => void
   /** A distro picked under Add host › WSL distro; the Add WSL distro dialog sets it up. */
   handleAddWslDistro?: (distro: string) => void
   handleConnectRunTargetHost: (option: NeedsSetupProjectHostOption) => Promise<void>
@@ -368,7 +367,6 @@ export function ComposerRunTarget({
   ephemeralVmRecipes,
   onEphemeralVmRecipeChange,
   handleAddSshHost,
-  handleAddRemoteServer,
   handleAddWslDistro,
   onManageHosts = openManageHostsSettings,
   handleConnectRunTargetHost,
@@ -389,7 +387,6 @@ export function ComposerRunTarget({
       recipeValue={selectedEphemeralVmRecipeId}
       onRecipeChange={onEphemeralVmRecipeChange}
       onAddSshHost={handleAddSshHost}
-      onAddRemoteServer={handleAddRemoteServer}
       onAddWslDistro={handleAddWslDistro ? (distro) => handleAddWslDistro(distro.name) : undefined}
       onManageHosts={onManageHosts}
       onConnectHost={handleConnectRunTargetHost}

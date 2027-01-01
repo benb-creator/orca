@@ -136,7 +136,7 @@ export function RemoteStep({
             onClick={() => setAddingServerHost(true)}
           >
             <Plus className="size-3.5" />
-            {t('auto.components.sidebar.AddRepoRemoteStep.serverAddHost', 'Add SSH host')}
+            {t('auto.components.sidebar.AddRepoRemoteStep.serverAddHost', 'Add machine')}
           </Button>
           <AddServerSshHostDialog
             environmentId={server.environmentId}

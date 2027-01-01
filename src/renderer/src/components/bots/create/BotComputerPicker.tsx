@@ -165,7 +165,6 @@ export function BotComputerPicker({
       }
       hostOptions={options}
       onAddSshHost={onAddHost ? () => onAddHost('ssh') : undefined}
-      onAddRemoteServer={onAddHost ? () => onAddHost('server') : undefined}
       onAddWslDistro={onAddHost ? wslSetup.start : undefined}
       onManageHosts={onManageHosts}
       truncateMiddle
