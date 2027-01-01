@@ -10,6 +10,7 @@ import type { UpdaterSettings } from '../lifecycle/updater-settings'
 import { isPendingTeamRestart } from '../lifecycle/updater-state'
 import type { UpdateCheckVariant } from '../lifecycle/updater-types'
 import type { UpdateNudgeCampaign } from '../nudges/update-nudge-campaign'
+import { canUpdateApp } from '../releases/can-update-app'
 import type { ReleaseFeedPin } from '../releases/release-feed-pin'
 import type { UpdateFeed } from '../releases/update-feed'
 import { isTeamUpdatesDisabled, managesUpdates } from '../releases/updater-release-policy'
@@ -95,7 +96,7 @@ export class UpdateChecks {
     if (!feed.isRoutine && !teamRules.hold(status.pendingInstallVersion(), false)) {
       return false
     }
-    if (!app.isPackaged) {
+    if (!canUpdateApp()) {
       status.send({ state: 'not-available' })
       return false
     }
@@ -170,7 +171,7 @@ export class UpdateChecks {
     ) {
       return
     }
-    if (!app.isPackaged) {
+    if (!canUpdateApp()) {
       status.send({ state: 'not-available', userInitiated: true })
       return
     }

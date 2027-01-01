@@ -10,6 +10,7 @@ import {
 } from '../lifecycle/updater-state'
 import { fetchNudge, shouldApplyNudge } from '../nudges/nudge-campaign'
 import type { UpdateNudgeCampaign } from '../nudges/update-nudge-campaign'
+import { canUpdateApp } from '../releases/can-update-app'
 import { isTeamUpdatesDisabled, type TeamUpdatePolicy } from '../releases/updater-release-policy'
 import type { UpdateCheckResults } from './update-check-results'
 import type { UpdateCheckRun } from './update-check-run'
@@ -38,7 +39,7 @@ export class UpdateCheckMonitors {
 
   private async checkForNudge(): Promise<void> {
     const { settings, status, checks, nudges } = this.updater
-    if (!app.isPackaged) {
+    if (!canUpdateApp()) {
       return
     }
     if (this.nudgeCheckInFlight) {
