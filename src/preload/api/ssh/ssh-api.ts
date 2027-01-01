@@ -95,7 +95,7 @@ export type SshApi = {
     callback: (data: {
       requestId: string
       targetId: string
-      kind: 'passphrase' | 'password' | 'keyboard-interactive'
+      kind: 'passphrase' | 'password' | 'keyboard-interactive' | 'folder'
       detail: string
       echo?: boolean
     }) => void

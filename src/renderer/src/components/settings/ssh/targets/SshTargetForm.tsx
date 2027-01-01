@@ -14,6 +14,7 @@ import {
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import { SshHostAdvancedFields } from '../../../ssh-host-form/SshHostAdvancedFields'
+import { SshHostFolderField } from '../../../ssh-host-form/SshHostFolderField'
 import {
   hasAdvancedConnectionValues,
   isSshTargetFormDirty,
@@ -245,6 +246,7 @@ export function SshTargetForm({
                   )}
                 </p>
               </div>
+              <SshHostFolderField form={form} disabled={false} onFormChange={onFormChange} />
               <SshHostAdvancedFields
                 offerProxyConnectionReuse
                 offerReconnectOnLaunch

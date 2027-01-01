@@ -130,10 +130,12 @@ if dk container inspect "$ORCA_CONTAINER" >/dev/null 2>&1; then
 fi
 nl='
 '
-if [ ! -d "$ORCA_OWN_FOLDER" ]; then
-  mkdir -p "$ORCA_OWN_FOLDER"
-  [ "$(id -u)" != 0 ] || chown "$ORCA_UID:$ORCA_GID" "$ORCA_OWN_FOLDER"
-fi
+printf '%s\n' "$ORCA_OWN_FOLDERS" | while IFS= read -r folder; do
+  if [ ! -d "$folder" ]; then
+    mkdir -p "$folder"
+    [ "$(id -u)" != 0 ] || chown "$ORCA_UID:$ORCA_GID" "$folder"
+  fi
+done
 all=$(printf '%s\n%s\n' "$old" "$ORCA_FOLDERS" | sed '/^$/d' | sort -u)
 if [ "$exists" = 1 ] && [ "$all" != "$(printf '%s\n' "$old" | sed '/^$/d' | sort -u)" ]; then
   dk rm -f "$ORCA_CONTAINER" >/dev/null
@@ -155,7 +157,7 @@ if [ "$exists" != 1 ]; then
   IFS=$saved; set +f
   dk run -d --name "$ORCA_CONTAINER" --hostname "$ORCA_HOSTNAME" --init --restart unless-stopped \
     --shm-size 1g --security-opt label=disable -e "ORCA_USER=$ORCA_USER" -e "ORCA_UID=$ORCA_UID" -e "ORCA_GID=$ORCA_GID" \
-    -e "ORCA_HOME=$ORCA_HOME" -e "ORCA_FOLDERS=$all" -e "ORCA_MACHINE=$ORCA_MACHINE" \
+    -e "ORCA_HOME=$ORCA_HOME" -e "ORCA_FOLDER=$ORCA_FOLDER" -e "ORCA_FOLDERS=$all" -e "ORCA_MACHINE=$ORCA_MACHINE" \
     -e "ORCA_TZ=$ORCA_TZ" -e "ORCA_GIT_NAME=$ORCA_GIT_NAME" -e "ORCA_GIT_EMAIL=$ORCA_GIT_EMAIL" \
     --mount "type=volume,source=$ORCA_CONTAINER-home,target=$ORCA_HOME" "$@" "$ORCA_IMAGE" >/dev/null
 else

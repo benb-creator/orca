@@ -37576,7 +37576,7 @@
       "folderLabel": "Full path of the folder",
       "sharedFolders": "Shared folders",
       "sharedFoldersExample": "~/projects, /srv/data",
-      "sharedFoldersHelp": "Folders of this machine that its container can use, separated by commas. ~/orca is always shared. A change restarts the container at the next connection."
+      "sharedFoldersHelp": "Folders of this machine that its container can use, separated by commas. Projects and worktrees are always shared. A change restarts the container at the next connection."
     },
     "relayedWsl": {
       "label": "{{distro}} on {{machine}}",

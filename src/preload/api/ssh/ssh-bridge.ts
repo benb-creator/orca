@@ -198,7 +198,7 @@ export const sshApi = {
     callback: (data: {
       requestId: string
       targetId: string
-      kind: 'passphrase' | 'password' | 'keyboard-interactive'
+      kind: 'passphrase' | 'password' | 'keyboard-interactive' | 'folder'
       detail: string
       echo?: boolean
     }) => void
@@ -208,7 +208,7 @@ export const sshApi = {
       data: {
         requestId: string
         targetId: string
-        kind: 'passphrase' | 'password' | 'keyboard-interactive'
+        kind: 'passphrase' | 'password' | 'keyboard-interactive' | 'folder'
         detail: string
         echo?: boolean
       }

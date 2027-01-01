@@ -4,6 +4,7 @@ import { runProcess } from '@orca/process-host'
 import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import type { SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
 import type { SshConnectionCallbacks } from '../ssh/connection/ssh-connection-callbacks'
+import { persistedStore } from '../ssh/application/ssh-application-context'
 import { openLocalMachine, openSshMachine } from './container-machine'
 import { setUpContainer, type ReadyContainer } from './container-setup'
 
@@ -38,8 +39,14 @@ export async function dialTargetInContainer(
           `sudo on ${machineName}, to install Docker`,
           false,
           signal
-        )) ?? null
+        )) ?? null,
+      askFolder: async (machineName) =>
+        (await callbacks.onCredentialRequest?.(target.id, 'folder', machineName, true, signal)) ??
+        null
     })
+    if (container.folder !== target.folder) {
+      persistedStore?.parts.sshTargets.updateSshTarget(target.id, { folder: container.folder })
+    }
     const configFile = await writeContainerSshConfig(
       join(root, target.id),
       identityFile,

@@ -19,7 +19,7 @@ import { createBoundedGenerationMap } from '../../../lib/bounded-generation-map'
 type SshCredentialRequest = {
   requestId: string
   targetId: string
-  kind: 'passphrase' | 'password' | 'keyboard-interactive'
+  kind: 'passphrase' | 'password' | 'keyboard-interactive' | 'folder'
   detail: string
   /** RFC 4256 echo flag for keyboard-interactive prompts: when true the
    * server allows the typed response to be shown. */

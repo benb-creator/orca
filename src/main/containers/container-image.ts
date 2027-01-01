@@ -61,6 +61,7 @@ path="$ORCA_HOME/.local/bin:$ORCA_HOME/.npm-global/bin"
   echo 'Subsystem sftp internal-sftp'
   printf 'SetEnv "PATH=%s:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"' "$path"
   printf ' "NPM_CONFIG_PREFIX=%s/.npm-global" LANG=C.UTF-8' "$ORCA_HOME"
+  printf ' "ORCA_FOLDER=%s"' "$ORCA_FOLDER"
   [ -z "$ORCA_TZ" ] || printf ' "TZ=%s"' "$ORCA_TZ"
   echo
 } > /etc/ssh/sshd_config

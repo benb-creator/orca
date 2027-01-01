@@ -19,9 +19,13 @@ export type ContainerSetupHooks = {
   onPhase: (phase: SshContainerSetupPhase) => void
   /** The password of the user for sudo; null when the user closes the question. */
   askSudoPassword: (machineName: string) => Promise<string | null>
+  /** Where Orca may keep projects and worktrees on the machine; null when the user closes the question. */
+  askFolder: (machineName: string) => Promise<string | null>
 }
 
 export type ReadyContainer = {
+  /** The folder of the machine that the user picked. */
+  folder: string
   /** The account in the container, with the same id as the user on the machine. */
   user: string
   hostKey: string
@@ -47,21 +51,24 @@ type MachineFacts = {
 /** Installs Docker where it is missing, then creates or starts the container for this user. */
 export async function setUpContainer(
   machine: ContainerMachine,
-  target: Pick<SshTarget, 'sharedFolders'>,
+  target: Pick<SshTarget, 'folder' | 'sharedFolders'>,
   publicKey: string,
   hooks: ContainerSetupHooks
 ): Promise<ReadyContainer> {
   const facts = await ensureDocker(machine, hooks)
+  const folder = await pickedFolder(target.folder, facts, hooks)
   hooks.onPhase('creating-container')
   // Coding agents refuse to work as root, and files of an ordinary user stay usable on the machine.
   const isRoot = facts.uid === '0'
   const user = isRoot ? 'orca' : facts.user
   const home = isRoot ? '/home/orca' : facts.home
-  const ownFolder = isRoot ? '/srv/orca' : `${facts.home}/orca`
   const container = `orca-${facts.user.replaceAll(/[^A-Za-z0-9_.-]/g, '-')}`
-  const folders = [ownFolder, ...(target.sharedFolders ?? [])].map((folder) =>
-    sharedFolderPath(folder, facts.home)
-  )
+  // Never the whole folder: on this computer it also holds the app's data, with its logins.
+  const ownFolders = [`${folder}/projects`, `${folder}/workspaces`]
+  const folders = [
+    ...ownFolders,
+    ...(target.sharedFolders ?? []).map((shared) => sharedFolderPath(shared, facts.home))
+  ]
   const result = await machine.run(
     withVariables(
       {
@@ -74,7 +81,8 @@ export async function setUpContainer(
         ORCA_UID: isRoot ? '1000' : facts.uid,
         ORCA_GID: isRoot ? '1000' : facts.gid,
         ORCA_HOME: home,
-        ORCA_OWN_FOLDER: ownFolder,
+        ORCA_FOLDER: folder,
+        ORCA_OWN_FOLDERS: ownFolders.join('\n'),
         ORCA_FOLDERS: folders.join('\n'),
         ORCA_TZ: facts.timezone,
         ORCA_GIT_NAME: facts.gitName,
@@ -92,11 +100,24 @@ export async function setUpContainer(
     )
   }
   return {
+    folder,
     user: values.user,
     // Type and key only; the comment names the container.
     hostKey: values.hostKey.split(' ').slice(0, 2).join(' '),
     pipeCommand: containerPipeCommand(container, facts.needsGroup)
   }
+}
+
+async function pickedFolder(
+  saved: string | undefined,
+  facts: MachineFacts,
+  hooks: ContainerSetupHooks
+): Promise<string> {
+  const folder = saved?.trim() || (await hooks.askFolder(facts.machine))?.trim()
+  if (!folder) {
+    throw new Error(`Orca needs a folder on ${facts.machine} for your projects and worktrees.`)
+  }
+  return sharedFolderPath(folder, facts.home)
 }
 
 async function ensureDocker(

@@ -78,7 +78,7 @@ export function SshHostAdvancedFields({
             placeholder={t('hosts.container.sharedFoldersExample', '~/projects, /srv/data')}
             help={t(
               'hosts.container.sharedFoldersHelp',
-              'Folders of this machine that its container can use, separated by commas. ~/orca is always shared. A change restarts the container at the next connection.'
+              'Folders of this machine that its container can use, separated by commas. Projects and worktrees are always shared. A change restarts the container at the next connection.'
             )}
             value={form.sharedFolders}
             disabled={disabled}

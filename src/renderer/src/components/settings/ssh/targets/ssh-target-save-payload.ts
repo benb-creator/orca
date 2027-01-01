@@ -56,6 +56,7 @@ export function buildSshTargetSavePayload(
   const jumpHost = form.jumpHost.trim() || undefined
   const systemSshConnectionReuse = form.systemSshConnectionReuse ? undefined : false
   const systemSshProxyConnectionReuse = form.systemSshProxyConnectionReuse ? true : undefined
+  const folder = form.folder.trim() || undefined
   const sharedFolders = getSshTargetDraftSharedFolders(form)
   const reconnectOnLaunch = form.reconnectOnLaunch ? undefined : false
 
@@ -69,6 +70,7 @@ export function buildSshTargetSavePayload(
     ...(identityFile ? { identityFile } : {}),
     ...(proxyCommand ? { proxyCommand } : {}),
     ...(jumpHost ? { jumpHost } : {}),
+    ...(folder ? { folder } : {}),
     ...(sharedFolders ? { sharedFolders } : {}),
     ...(systemSshConnectionReuse === false ? { systemSshConnectionReuse } : {}),
     ...(systemSshProxyConnectionReuse ? { systemSshProxyConnectionReuse } : {}),
@@ -82,6 +84,9 @@ export function buildSshTargetSavePayload(
     const updates: SshTargetUpdateInput = { source: 'manual' }
     if (form.label !== openedForm.label) {
       updates.label = target.label
+    }
+    if (form.folder !== openedForm.folder) {
+      updates.folder = folder
     }
     if (form.sharedFolders !== openedForm.sharedFolders) {
       updates.sharedFolders = sharedFolders
@@ -115,6 +120,7 @@ export function buildSshTargetSavePayload(
         gssapiAuthentication: form.gssapiAuthentication || undefined,
         proxyCommand,
         jumpHost,
+        folder,
         sharedFolders,
         systemSshConnectionReuse,
         systemSshProxyConnectionReuse,

@@ -36,6 +36,8 @@ export type SshTarget = {
   owner?: SshTargetOwner
   /** The computer Orca itself runs on: its container is reached without SSH to the machine. */
   isThisComputer?: true
+  /** Where projects and worktrees go on the machine. The user picks it; Orca asks while there is none. */
+  folder?: string
   /** Folders of the machine that its container sees at the same path, besides Orca's own folder. */
   sharedFolders?: string[]
   /** Set only while dialing, never saved: the ssh_config that leads into the machine's container. */

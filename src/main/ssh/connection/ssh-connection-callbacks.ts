@@ -4,7 +4,7 @@ import type {
 } from '../../../shared/remote-runtime/ssh/ssh-types'
 import type { UserAskpassRequest } from '../system-transport/user-askpass-helper'
 
-export type SshCredentialKind = 'passphrase' | 'password' | 'keyboard-interactive'
+export type SshCredentialKind = 'passphrase' | 'password' | 'keyboard-interactive' | 'folder'
 
 export type SshConnectionCallbacks = {
   onStateChange: (targetId: string, state: SshConnectionState) => void
