@@ -7,6 +7,7 @@ import {
   type ExecutionHostId
 } from '../../execution-host/execution-host'
 import type { GlobalSettings } from '../../settings/global-settings-types'
+import { offersLocalHost } from '../../containers/local-host-offer'
 import { getHostDisplayLabelOverrides } from '../../execution-host/host-setting-overrides'
 
 export type HostContextLabelSources = {
@@ -76,9 +77,9 @@ export function getMixedHostContextLabels<T>(
     sources?: HostContextLabelSources
   }
 ): Map<string, string> | undefined {
-  // Detect multiple hosts first; single-host installs need no per-row label map.
+  // Name the machine on every row where work runs on machines; else only when hosts are mixed.
   let firstHostId: ExecutionHostId | undefined
-  let isMixed = false
+  let isMixed = !offersLocalHost()
   for (const item of items) {
     const hostId = args.getHostId(item)
     if (firstHostId === undefined) {

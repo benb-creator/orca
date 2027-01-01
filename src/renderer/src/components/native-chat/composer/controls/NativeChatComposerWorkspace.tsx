@@ -125,13 +125,7 @@ export function NativeChatComposerWorkspace({
   return (
     <div className="@container mt-1 flex h-5.5 shrink-0 min-w-0 items-center gap-1.5 px-3 text-2xs text-chat-foreground-faint">
       {hostId && (
-        <span
-          className={
-            identity || (creationId && !rowWorktreeId)
-              ? 'hidden min-w-0 max-w-40 shrink items-center gap-1 @lg:flex'
-              : 'hidden min-w-0 max-w-40 shrink items-center gap-1 @sm:flex'
-          }
-        >
+        <span className="flex min-w-0 max-w-40 shrink items-center gap-1 font-medium text-foreground">
           <Server className="size-3 shrink-0" aria-hidden />
           {hostId === 'local' ? (
             <LocalMachineName name={displayedMachine ?? ''} />

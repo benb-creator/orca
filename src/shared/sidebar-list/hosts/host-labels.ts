@@ -10,6 +10,7 @@ import {
   getHostContextLabel,
   getMixedHostContextLabels as getSharedMixedHostContextLabels
 } from '../../worktree/row-display/host-context-labels'
+import { offersLocalHost } from '../../containers/local-host-offer'
 import { getWorktreeHostIdentity } from '../../worktree/host-qualified-identity'
 import {
   getProjectGroupingForRepo,
@@ -223,7 +224,7 @@ export function getMixedWorktreeHostContextLabels(
   defaultHostId: ExecutionHostId
 ): Map<string, string> | undefined {
   let firstHostId: ExecutionHostId | undefined
-  let isMixed = false
+  let isMixed = !offersLocalHost()
   for (const worktree of worktrees) {
     const hostId = getWorktreeExecutionHostId(worktree, repoOf(worktree), defaultHostId)
     if (firstHostId === undefined) {
