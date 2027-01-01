@@ -493,7 +493,11 @@
         "laterTitle": "Try Threads view anytime"
       }
     },
-    "agentElsewhere": "in {{workspace}}"
+    "agentElsewhere": "in {{workspace}}",
+    "claudeSessions": {
+      "title": "Claude Code on {{host}}",
+      "noFolder": "Could not open the folder {{folder}}."
+    }
   },
   "app": {
     "saving": {
