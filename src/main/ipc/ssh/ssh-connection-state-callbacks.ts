@@ -53,7 +53,10 @@ export function createSshConnectionCallbacks(): SshConnectionCallbacks {
       if (isSshCredentialDeclined(targetId, signal)) {
         return Promise.resolve(null)
       }
-      credentialRequestedForTarget.add(targetId)
+      // Asked once and then saved, so the host still connects without the user.
+      if (kind !== 'folder') {
+        credentialRequestedForTarget.add(targetId)
+      }
       return requestCredential(targetId, kind, detail, echo, signal, abandoned, userAskpass)
     },
     onStateChange: handleSshConnectionStateChange,
