@@ -69,6 +69,7 @@ pnpm dev:fresh [--keep] [--seed-from[=<profile dir>]]   # temporary profile, rem
 
   ```bash
   npm install --prefix .cache/tools pnpm@12.18.0
+  node .cache/tools/node_modules/pnpm/install.js
   export PATH="$PWD/.cache/tools/node_modules/.bin:$PATH" ORCA_PNPM_GLOBAL_VIRTUAL_STORE=0
   pnpm install
   pnpm build:linux

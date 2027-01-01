@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { delimiter, join, resolve } from 'node:path'
 import { buildContainerServer } from '../../orcad-distribution/container-server/build-container-server.mjs'
 
 const SUPPORTED_ARCHES = new Set(['x64', 'arm64'])
+const PROJECT_DIR = resolve(import.meta.dirname, '../../../..')
 
 /** Select the local Linux package architecture without relying on builder defaults. */
 export function resolveLinuxBuildArch({
@@ -44,7 +46,7 @@ export function runLocalLinuxBuild({
   environment = process.env,
   execFile = execFileSync,
   platform = process.platform,
-  cwd = resolve(import.meta.dirname, '../../../..')
+  cwd = PROJECT_DIR
 } = {}) {
   const env = { ...environment }
   if (arch === 'arm64') {
@@ -60,10 +62,27 @@ export function runLocalLinuxBuild({
   })
 }
 
+/**
+ * npm leaves pnpm as a script without a "#!" line when it runs no install scripts. A shell starts
+ * it, but Node can fail with ENOEXEC, here and in electron-builder; both then find this wrapper.
+ */
+export function withStartablePnpm(env, { start = spawnSync, projectDir = PROJECT_DIR } = {}) {
+  if (start('pnpm', ['--version'], { cwd: projectDir, env }).error?.code !== 'ENOEXEC') {
+    return env
+  }
+  const directory = join(projectDir, 'node_modules', '.cache', 'orca-pnpm')
+  const path = `'${env.PATH.replaceAll("'", "'\\''")}'`
+  mkdirSync(directory, { recursive: true })
+  writeFileSync(join(directory, 'pnpm'), `#!/bin/sh\nPATH=${path}\nexport PATH\nexec pnpm "$@"\n`, {
+    mode: 0o755
+  })
+  return { ...env, PATH: `${directory}${delimiter}${env.PATH}` }
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   const server = await buildContainerServer()
   runLocalLinuxBuild({
     extraArgs: process.argv.slice(2),
-    environment: { ...process.env, ...server }
+    environment: withStartablePnpm({ ...process.env, ...server })
   })
 }
