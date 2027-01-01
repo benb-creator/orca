@@ -9,6 +9,7 @@ import { createWorkspaceCleanupRunnerGate } from '../workspaces/cleanup/workspac
 import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
 import { wslHostsServing } from '../wsl/host-lifecycle/wsl-host-gate'
 import { hasWslMoveJournalFiles } from '../startup/wsl-move-journal-probe'
+import { runsInContainer } from '../containers/container-only'
 import { afterAgentHookDecision } from '../agent-hooks/installation/agent-hook-host-settings'
 
 // Headless serve has no first window; timer fallback must still sweep trash.
@@ -105,14 +106,16 @@ export function scheduleDeferredMaintenance(
       console.warn('[worktrees] Failed to collect stale worktree metadata:', error)
     })
   })
-  // Defer noncritical plugin-file refresh past first paint.
-  afterFirstWindow(() => {
-    void import('../opencode/status-hooks/opencode-status-plugin-startup-refresh')
-      .then(({ refreshInstalledOpenCodeStatusPlugins }) =>
-        afterAgentHookDecision(store, refreshInstalledOpenCodeStatusPlugins)
-      )
-      .catch((error) => console.warn('[opencode] Failed to refresh status plugins:', error))
-  })
+  // Defer noncritical plugin-file refresh past first paint. Agents run only in containers.
+  if (runsInContainer()) {
+    afterFirstWindow(() => {
+      void import('../opencode/status-hooks/opencode-status-plugin-startup-refresh')
+        .then(({ refreshInstalledOpenCodeStatusPlugins }) =>
+          afterAgentHookDecision(store, refreshInstalledOpenCodeStatusPlugins)
+        )
+        .catch((error) => console.warn('[opencode] Failed to refresh status plugins:', error))
+    })
+  }
   if (process.platform === 'win32') {
     afterFirstWindow(() => {
       void import('../telemetry/wsl-usage-reporter')
@@ -165,6 +168,9 @@ export function startDeferredProviderSync(
 ): void {
   const { store, paths, native, registerCleanup } = deps
   void providerMaintenanceReady.then(async () => {
+    if (!runsInContainer()) {
+      return
+    }
     const [
       { startCodexStateDbBackfillRecoveryInBackground },
       { getOrcaManagedCodexHomePath },

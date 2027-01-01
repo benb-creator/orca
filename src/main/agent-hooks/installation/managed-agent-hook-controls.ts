@@ -15,6 +15,7 @@ import {
   type AgentStatusHooksSettings,
   isAgentStatusHooksEnabledForAgent
 } from '../../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
+import { runsInContainer } from '../../containers/container-only'
 import { errorMessage } from '../../../shared/errors/error-message'
 import { removePluginHookFiles } from './opencode-pi-plugin-hook-files'
 import { probeClaudeHookInstall } from '../../claude/hooks/windows-hook-files'
@@ -93,7 +94,9 @@ export function refreshManagedAgentHookScripts(
   options: RefreshOptions = {},
   settings: ManagedHookSettings = null
 ): Promise<void> {
-  return serializeManagedAgentHookWork(settings, () => refreshScripts(options, settings))
+  return runsInContainer()
+    ? serializeManagedAgentHookWork(settings, () => refreshScripts(options, settings))
+    : Promise.resolve()
 }
 
 function eligibleForInstall(
@@ -132,7 +135,9 @@ export function installManagedAgentHooks(
   settings: ManagedHookSettings = null,
   options: InstallOptions = {}
 ): Promise<AgentHookInstallStatus[]> {
-  return serializeManagedAgentHookWork(settings, () => installHooks(settings, options))
+  return runsInContainer()
+    ? serializeManagedAgentHookWork(settings, () => installHooks(settings, options))
+    : Promise.resolve([])
 }
 
 async function installHooks(
@@ -308,7 +313,9 @@ export function applyAgentStatusHooksEnabled(
   settings: ManagedHookSettings = null,
   options: ApplyOptions = {}
 ): Promise<AgentHookInstallStatus[]> {
-  return serializeManagedAgentHookWork(settings, () => applyHooks(enabled, settings, options))
+  return runsInContainer()
+    ? serializeManagedAgentHookWork(settings, () => applyHooks(enabled, settings, options))
+    : Promise.resolve([])
 }
 
 async function applyHooks(
