@@ -31,7 +31,11 @@ import {
   EMPTY_PROJECT_OPTIONS,
   type NewWorkspaceComposerCardProps
 } from './new-workspace-composer-card-props'
-import type { NeedsSetupProjectHostOption } from '../../../lib/workspace/creation/project-host-setup-options'
+import {
+  getProjectHostSetupSelectionKey,
+  type NeedsSetupProjectHostOption
+} from '../../../lib/workspace/creation/project-host-setup-options'
+import { toSshExecutionHostId } from '#shared/execution-host/execution-host'
 import { connectRunTargetHost } from './connect-run-target-host'
 import { getSshStatusLabel } from './new-workspace-composer-ssh-status'
 import { useOsFileDropOwner } from '@/lib/files/drop/use-os-file-drop-owner'
@@ -314,7 +318,10 @@ export default function NewWorkspaceComposerCard(
       setAddWslDistro(distro)
       handleRemoteHostModeChange('wsl')
     },
-    handleConnectRunTargetHost: connectRunTargetHost,
+    handleConnectRunTargetHost: (option: NeedsSetupProjectHostOption) => {
+      noProjectRunOn?.onChange(getProjectHostSetupSelectionKey(option))
+      return connectRunTargetHost(option)
+    },
     handleSetLocation
   }
   const showTarget = shouldShowRunTargetPicker && allowsRunTargetPicker(props)
@@ -458,6 +465,7 @@ export default function NewWorkspaceComposerCard(
         mode={addRemoteHostMode}
         onOpenChange={handleRemoteHostModeChange}
         wslDistro={addWslDistro}
+        onSshHostAdded={(targetId) => noProjectRunOn?.onAdd(toSshExecutionHostId(targetId))}
       />
       {setLocationDialogMounted ? (
         <React.Suspense fallback={null}>

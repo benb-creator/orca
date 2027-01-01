@@ -100,6 +100,7 @@ export type NewWorkspaceComposerCardProps = {
     options: ProjectHostSetupOption[]
     hostId: ExecutionHostId
     onChange: (setupId: string) => void
+    onAdd: (hostId: ExecutionHostId) => void
   } | null
   ephemeralVmRecipes?: EphemeralVmRecipeOption[]
   selectedEphemeralVmRecipeId?: string | null

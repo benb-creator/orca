@@ -106,7 +106,8 @@ export function buildNoProjectHostOptions(
         hostId: host.id,
         label: translateHostDisplayLabel(host, t)
       }
-      const needsProject = !canHostWithoutProject(host.id, rules)
+      // Connecting gives a machine its Orca server, which needs no project.
+      const needsProject = host.health === 'available' && !canHostWithoutProject(host.id, rules)
       const relay = relayedWslHostOf(host.id)
       const checking = relay && isRelayedWslMachineUnverified(relay.pairedEnvironmentId)
       if (!needsProject && !checking && (host.health === 'available' || host.health === 'local')) {

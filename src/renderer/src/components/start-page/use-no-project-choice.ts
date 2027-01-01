@@ -209,14 +209,20 @@ export function useNoProjectChoice({
           options: hostOptions,
           hostId,
           needsChoice: needsHost || (!selected && canStartThread),
+          /** A new machine, whose row comes with the next render. */
+          onAdd: (added: ExecutionHostId): void =>
+            updateChoice({ picked: canStartThread || picked, pickedHost: pickHost(added) }),
           onChange: (key: string): void => {
             const option = hostOptions.find(
               (candidate) => getProjectHostSetupSelectionKey(candidate) === key
             )
-            if (option?.kind === 'ready') {
+            // One that only has to connect is taken at once; sending waits until it is there.
+            const connects = option?.kind === 'needs-setup' && Boolean(option.connectAction)
+            if (option && (option.kind === 'ready' || connects)) {
               const start =
                 canStartThread &&
-                canHostWithoutProject(option.hostId, { startsThread: true, isWebClient })
+                (connects ||
+                  canHostWithoutProject(option.hostId, { startsThread: true, isWebClient }))
               if (!start && !selected && lacksProject) {
                 onChooseWorkspaceHost?.()
               }

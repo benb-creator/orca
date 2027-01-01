@@ -53,7 +53,7 @@ export function SshContainerSetupDialog({
               <p className="text-xs">
                 {t(
                   'hosts.container.setup.connectedHelp',
-                  'The sidebar shows the Claude Code sessions that run there. To start new work, add a project on this machine.'
+                  'The sidebar shows the Claude Code sessions that run there. For a new chat, choose this machine under “Run on”.'
                 )}
               </p>
             ) : isFailed ? (

@@ -48,7 +48,7 @@ type RunTargetComboboxProps = {
 const ROOT_ATTRIBUTE = 'data-run-target-combobox-root'
 const NO_RECIPES: readonly EphemeralVmRecipeOption[] = []
 
-/** Match project-picker navigation; Connect must not select its host, and recipe/Add host rows open nested lists. */
+/** Match project-picker navigation; recipe/Add host rows open nested lists. */
 const NON_DEFAULT_RUN_TARGET_KEYS: ReadonlySet<string> = new Set([RUN_TARGET_MANAGE_HOSTS_KEY])
 
 export default function RunTargetCombobox({

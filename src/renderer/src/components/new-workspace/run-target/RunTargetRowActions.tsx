@@ -47,7 +47,6 @@ export function ConnectHostButton({
       onClick={(event) => {
         event.preventDefault()
         event.stopPropagation()
-        // Keep the picker open so connection progress and resolved host state remain visible.
         onConnect()
       }}
     >

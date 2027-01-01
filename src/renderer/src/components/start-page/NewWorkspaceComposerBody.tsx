@@ -454,7 +454,13 @@ export function NewWorkspaceComposerBody(props: ComposerBodyProps): React.JSX.El
         onRepoChange={replacePendingAdd(cardProps.onRepoChange)}
         onProjectChange={replacePendingAdd(page.onProjectChange)}
         onProjectHostSetupChange={replacePendingAdd(cardProps.onProjectHostSetupChange)}
-        noProjectRunOn={runOn && { ...runOn, onChange: replacePendingAdd(runOn.onChange) }}
+        noProjectRunOn={
+          runOn && {
+            ...runOn,
+            onChange: replacePendingAdd(runOn.onChange),
+            onAdd: replacePendingAdd(runOn.onAdd)
+          }
+        }
         onEphemeralVmRecipeChange={replacePendingAdd(cardProps.onEphemeralVmRecipeChange)}
         pendingEmojiShortcodes={pendingEmojiShortcodes}
         projectLocked={modalData.lockProject === true}

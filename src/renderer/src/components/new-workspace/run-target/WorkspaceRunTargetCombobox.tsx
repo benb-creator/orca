@@ -102,11 +102,15 @@ export default function WorkspaceRunTargetCombobox({
       icon: (
         <NeedsSetupHostIcon hostId={hostId} connecting={connecting} attention={option.attention} />
       ),
-      onSelect: setLocation ? () => setLocation(option) : undefined,
+      onSelect: setLocation
+        ? () => setLocation(option)
+        : connect
+          ? () => void connectHost(option)
+          : undefined,
+      // With a project, the connected host may still need its location, which the list then offers.
+      keepOpen: connect && Boolean(option.projectId),
       trailing: connect
-        ? () => (
-            <ConnectHostButton connecting={connecting} onConnect={() => void connectHost(option)} />
-          )
+        ? (select) => <ConnectHostButton connecting={connecting} onConnect={select} />
         : setLocation
           ? (select) => <SetLocationButton hostLabel={label} onSetLocation={select} />
           : undefined

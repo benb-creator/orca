@@ -37600,7 +37600,7 @@
         "connected": "Connected to {{host}}",
         "failed": "Could not connect to {{host}}",
         "wait": "The first time, this can take a few minutes.",
-        "connectedHelp": "The sidebar shows the Claude Code sessions that run there. To start new work, add a project on this machine.",
+        "connectedHelp": "The sidebar shows the Claude Code sessions that run there. For a new chat, choose this machine under “Run on”.",
         "noReason": "Orca got no reason for it.",
         "close": "Close",
         "background": "Continue in the background"
