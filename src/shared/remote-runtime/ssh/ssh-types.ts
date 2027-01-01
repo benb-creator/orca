@@ -287,6 +287,14 @@ export const SSH_CONTAINER_SETUP_PHASES = [
   'opening-container'
 ] as const
 
+/** What a question about the folder in a container says besides the machine. */
+export type SshContainerQuestion = {
+  /** A container that the user made; absent for Orca's own. */
+  container?: string
+  /** Why the last answer can't be used. */
+  problem?: string
+}
+
 export type SshContainerSetupPhase = (typeof SSH_CONTAINER_SETUP_PHASES)[number]
 
 export const SSH_MANAGED_SERVER_PHASES = [

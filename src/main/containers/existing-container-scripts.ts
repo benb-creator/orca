@@ -42,7 +42,9 @@ export const INSPECT_CONTAINER_SCRIPT = String.raw`${PATH_LINE}
 ${DOCKER_FUNCTION}
 dk container inspect -f 'id={{.Id}}
 status={{.State.Status}}
-directory={{.Config.WorkingDir}}' "$ORCA_CONTAINER" || exit 1
+directory={{.Config.WorkingDir}}
+{{range .Mounts}}{{if eq .Type "bind"}}mount={{.Source}}{{"\t"}}{{.Destination}}
+{{end}}{{end}}' "$ORCA_CONTAINER" || exit 1
 dk exec "$ORCA_CONTAINER" sh -c "$ORCA_ACCOUNT_SCRIPT" </dev/null
 exit 0
 `
@@ -51,6 +53,15 @@ exit 0
 export const ENTER_CONTAINER_SCRIPT = String.raw`${PATH_LINE}
 ${DOCKER_FUNCTION}
 dk exec -u "$ORCA_USER" "$ORCA_CONTAINER" sh -c "$ORCA_INSIDE_SCRIPT" </dev/null
+`
+
+/** Makes the folder where it is missing, and prints it or what is wrong with it. */
+export const FOLDER_SCRIPT = String.raw`folder=$ORCA_FOLDER
+[ -d "$folder" ] || [ -z "$ORCA_MOUNTED_FOLDER" ] || folder=$ORCA_MOUNTED_FOLDER
+if [ ! -d "$folder" ] && ! mkdir -p "$folder" 2>/dev/null; then echo problem=missing
+elif [ ! -w "$folder" ]; then echo problem=locked
+else echo "folder=$folder"
+fi
 `
 
 /** Orca's own files in somebody else's container. */
@@ -66,10 +77,6 @@ umask 077
 export HOME
 dir="$HOME/${SSHD_FOLDER}"
 mkdir -p "$dir" || exit 1
-if ! mkdir -p "$ORCA_FOLDER" || [ ! -w "$ORCA_FOLDER" ]; then
-  echo "$ORCA_USER can't write to the folder $ORCA_FOLDER in the container $ORCA_CONTAINER." >&2
-  exit 1
-fi
 find_sshd() {
   for sshd in /usr/sbin/sshd /usr/local/sbin/sshd "$dir/root/usr/sbin/sshd"; do
     [ ! -x "$sshd" ] || return 0

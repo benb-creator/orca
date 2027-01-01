@@ -26,6 +26,10 @@ type SshCredentialRequest = {
   echo?: boolean
   /** Answers to pick from. For a container, the last one is Orca's own. */
   choices?: readonly string[]
+  /** For a folder: the container of the user that it is in; absent for Orca's own. */
+  container?: string
+  /** For a folder: why the last answer can't be used. */
+  problem?: string
 }
 
 export type SshSlice = {

@@ -202,6 +202,8 @@ export const sshApi = {
       detail: string
       echo?: boolean
       choices?: readonly string[]
+      container?: string
+      problem?: string
     }) => void
   ): (() => void) => {
     const listener = (
@@ -213,6 +215,8 @@ export const sshApi = {
         detail: string
         echo?: boolean
         choices?: readonly string[]
+        container?: string
+        problem?: string
       }
     ) => callback(data)
     return subscribeToIpc('ssh:credential-request', listener)

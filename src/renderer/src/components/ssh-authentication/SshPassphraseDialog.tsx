@@ -18,6 +18,7 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
 import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outside-dismiss-guard'
+import { SshContainerSetupDialog } from './SshContainerSetupDialog'
 
 export function SshPassphraseDialog(): React.JSX.Element | null {
   const t = useTranslate()
@@ -29,6 +30,7 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
   const removeRequest = appStoreActions.removeSshCredentialRequest
   const [value, setValue] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [setupTargetId, setSetupTargetId] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const focusFrameRef = useRef<number | null>(null)
 
@@ -78,6 +80,9 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
     setSubmitting(true)
     try {
       await window.api.ssh.submitCredential({ requestId: request.requestId, value })
+      if (request.kind === 'folder' || request.kind === 'container') {
+        setSetupTargetId(request.targetId)
+      }
       removeRequest(request.requestId)
     } catch (err) {
       toast.error(
@@ -97,6 +102,7 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
       setSubmitting(true)
       try {
         await window.api.ssh.submitCredential({ requestId: request.requestId, value: null })
+        setSetupTargetId(null)
         removeRequest(request.requestId)
       } catch (err) {
         toast.error(
@@ -118,7 +124,9 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
     attempted && !value && request?.kind !== 'keyboard-interactive'
   )
   if (!request) {
-    return null
+    return setupTargetId ? (
+      <SshContainerSetupDialog targetId={setupTargetId} onClose={() => setSetupTargetId(null)} />
+    ) : null
   }
 
   const label = targetLabels.get(request.targetId) ?? request.targetId
@@ -158,6 +166,12 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
                 'hosts.container.questionHelp',
                 'Claude Code is already in a container on {{machine}}. Orca can work in there and show its sessions. It does not change or restart the container.',
                 { machine: request.detail }
+              )
+            ) : isFolder && request.container ? (
+              t(
+                'hosts.container.folderQuestionInside',
+                'Your projects and worktrees go there. Give a folder in the container {{container}}, or one on {{machine}} that the container can use too.',
+                { container: request.container, machine: request.detail }
               )
             ) : isFolder ? (
               t(
@@ -250,6 +264,14 @@ export function SshPassphraseDialog(): React.JSX.Element | null {
               disabled={submitting}
             />
             {credentialError.hint}
+            {request.problem ? (
+              <p
+                role="alert"
+                className="mt-1.5 text-xs text-destructive select-text [overflow-wrap:anywhere]"
+              >
+                {request.problem}
+              </p>
+            ) : null}
           </div>
         )}
         <DialogFooter className="mt-1">

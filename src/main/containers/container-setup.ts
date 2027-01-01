@@ -1,4 +1,8 @@
-import type { SshContainerSetupPhase, SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
+import type {
+  SshContainerQuestion,
+  SshContainerSetupPhase,
+  SshTarget
+} from '#shared/remote-runtime/ssh/ssh-types'
 import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { CONTAINER_DOCKERFILE, CONTAINER_IMAGE_TAG } from './container-image'
 import { lastLines, type ContainerMachine, type MachineResult } from './container-machine'
@@ -19,12 +23,14 @@ import {
 
 const MAX_PASSWORD_TRIES = 3
 
+export type FolderQuestion = SshContainerQuestion & { machine: string; suggested?: string }
+
 export type ContainerSetupHooks = {
   onPhase: (phase: SshContainerSetupPhase) => void
   /** The password of the user for sudo; null when the user closes the question. */
   askSudoPassword: (machineName: string) => Promise<string | null>
   /** Where Orca may keep projects and worktrees; null when the user closes the question. */
-  askFolder: (place: string, suggested: string) => Promise<string | null>
+  askFolder: (question: FolderQuestion) => Promise<string | null>
   /** Which container to work in, the last one is Orca's own; null when the user closes the question. */
   askContainer: (machineName: string, names: string[]) => Promise<string | null>
 }
@@ -104,7 +110,7 @@ async function setUpOwnContainer(
 ): Promise<ReadyContainer> {
   const folder = await pickedFolder(
     target.isThisComputer ? orcaFolder() : target.folder,
-    facts.machine,
+    { machine: facts.machine },
     facts.home,
     hooks
   )

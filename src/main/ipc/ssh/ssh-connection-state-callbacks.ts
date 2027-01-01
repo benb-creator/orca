@@ -56,7 +56,8 @@ export function createSshConnectionCallbacks(): SshConnectionCallbacks {
       signal,
       abandoned,
       userAskpass,
-      choices
+      choices,
+      question
     ) => {
       // After Cancel, only explicit connects may prompt again.
       if (isSshCredentialDeclined(targetId, signal)) {
@@ -74,7 +75,8 @@ export function createSshConnectionCallbacks(): SshConnectionCallbacks {
         signal,
         abandoned,
         userAskpass,
-        choices
+        choices,
+        question
       )
     },
     onStateChange: handleSshConnectionStateChange,

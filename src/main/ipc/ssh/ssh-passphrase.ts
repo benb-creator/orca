@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { SSH_CREDENTIAL_TIMEOUT_MS } from '../../ssh/connection/ssh-connection-timing'
+import type { SshContainerQuestion } from '#shared/remote-runtime/ssh/ssh-types'
 import type { SshCredentialKind } from '../../ssh/connection/ssh-connection-callbacks'
 import { recordSshCredentialDeclined } from '../../ssh/authentication/ssh-credential-decline'
 import { sshDesktopHost } from '../../ssh/application/ssh-desktop-host'
@@ -7,6 +8,8 @@ import {
   runUserAskpass,
   type UserAskpassRequest
 } from '../../ssh/system-transport/user-askpass-helper'
+
+const PLACE_TIMEOUT_MS = 30 * 60_000
 
 /** How long abandoned prompts went unanswered in a row, so short commands cannot keep reopening an ignored prompt. */
 const unansweredMsByAttempt = new WeakMap<AbortSignal, number>()
@@ -24,7 +27,8 @@ export function requestCredential(
   signal?: AbortSignal,
   abandoned?: AbortSignal,
   userAskpass?: UserAskpassRequest,
-  choices?: readonly string[]
+  choices?: readonly string[],
+  question?: SshContainerQuestion
 ): Promise<string | null | undefined> {
   if (abandoned?.aborted) {
     return Promise.resolve(undefined)
@@ -72,7 +76,10 @@ export function requestCredential(
     }
     finish(undefined)
   }
-  timer = setTimeout(decline, SSH_CREDENTIAL_TIMEOUT_MS)
+  // Where to put things takes longer to decide than a password does to type.
+  const timeoutMs =
+    kind === 'folder' || kind === 'container' ? PLACE_TIMEOUT_MS : SSH_CREDENTIAL_TIMEOUT_MS
+  timer = setTimeout(decline, timeoutMs)
   pendingRequests.set(requestId, {
     targetId,
     resolve: (value) => {
@@ -108,7 +115,8 @@ export function requestCredential(
       kind,
       detail,
       echo,
-      choices
+      choices,
+      ...question
     })
   ) {
     finish(null)

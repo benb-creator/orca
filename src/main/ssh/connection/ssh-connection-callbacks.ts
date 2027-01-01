@@ -1,5 +1,6 @@
 import type {
   SshConnectionState,
+  SshContainerQuestion,
   SshContainerSetupPhase
 } from '../../../shared/remote-runtime/ssh/ssh-types'
 import type { UserAskpassRequest } from '../system-transport/user-askpass-helper'
@@ -28,6 +29,7 @@ export type SshConnectionCallbacks = {
     /** The user's own SSH_ASKPASS helper answers instead of Orca's dialog. */
     userAskpass?: UserAskpassRequest,
     /** Answers to pick from. For a container, the last one is Orca's own. */
-    choices?: readonly string[]
+    choices?: readonly string[],
+    question?: SshContainerQuestion
   ) => Promise<string | null | undefined>
 }

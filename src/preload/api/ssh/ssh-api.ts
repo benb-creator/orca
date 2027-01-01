@@ -99,6 +99,8 @@ export type SshApi = {
       detail: string
       echo?: boolean
       choices?: readonly string[]
+      container?: string
+      problem?: string
     }) => void
   ) => () => void
   onCredentialResolved: (callback: (data: { requestId: string }) => void) => () => void

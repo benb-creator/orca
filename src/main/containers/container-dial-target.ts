@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import { getManagedOrcadFenceEnvironmentId } from '#shared/remote-runtime/ssh/managed-orcad-ssh-owner'
-import type { SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
+import type { SshContainerQuestion, SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
 import type { SshConnectionCallbacks } from '../ssh/connection/ssh-connection-callbacks'
 import { getManagedServerActions } from '../runtime/hosts/management/managed-server-actions-registry'
 import { persistedStore } from '../ssh/application/ssh-application-context'
@@ -20,10 +20,13 @@ const CONTAINER_HOST_ALIAS = 'orca-container'
  * connection runs through `docker exec`, and for another computer through the SSH login there.
  */
 export async function dialTargetInContainer(
-  target: SshTarget,
+  requested: SshTarget,
   callbacks: SshConnectionCallbacks,
   signal: AbortSignal
 ): Promise<SshTarget> {
+  // One connect can dial several times; what the user picked at the first is only in the store.
+  const { container, folder } = persistedStore?.getSshTarget(requested.id) ?? requested
+  const target = { ...requested, container, folder }
   if (process.platform === 'win32') {
     throw new Error('Containers need Orca on Linux or macOS so far.')
   }
@@ -36,7 +39,8 @@ export async function dialTargetInContainer(
   const ask = async (
     kind: 'folder' | 'container',
     detail: string,
-    choices: string[]
+    choices: string[],
+    question?: SshContainerQuestion
   ): Promise<string | null> =>
     (await callbacks.onCredentialRequest?.(
       target.id,
@@ -46,11 +50,12 @@ export async function dialTargetInContainer(
       signal,
       undefined,
       undefined,
-      choices
+      choices,
+      question
     )) ?? null
   let picked: string | null = null
   try {
-    const container = await setUpContainer(machine, target, publicKey, {
+    const ready = await setUpContainer(machine, target, publicKey, {
       onPhase: (phase) => callbacks.onContainerSetup?.(target.id, phase),
       askSudoPassword: async (machineName) =>
         (await callbacks.onCredentialRequest?.(
@@ -60,16 +65,17 @@ export async function dialTargetInContainer(
           false,
           signal
         )) ?? null,
-      askFolder: (place, suggested) => ask('folder', place, [suggested]),
+      askFolder: ({ machine: name, suggested = '', container, problem }) =>
+        ask('folder', name, [suggested], { container, problem }),
       askContainer: async (machineName, names) =>
         (picked = await ask('container', machineName, names))
     })
-    const label = rememberContainer(target, picked, container)
+    const label = rememberContainer(target, picked, ready)
     const configFile = await writeContainerSshConfig(
       join(root, target.id),
       identityFile,
-      container,
-      machine.proxyCommand(container.pipeCommand)
+      ready,
+      machine.proxyCommand(ready.pipeCommand)
     )
     return {
       id: target.id,
@@ -80,7 +86,7 @@ export async function dialTargetInContainer(
       configHost: CONTAINER_HOST_ALIAS,
       host: CONTAINER_HOST_ALIAS,
       port: 22,
-      username: container.user,
+      username: ready.user,
       sshConfigFile: configFile,
       usesSystemSsh: true
     }

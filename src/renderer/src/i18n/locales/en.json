@@ -37594,6 +37594,17 @@
       "folderHelp": "Your projects and worktrees on this machine go here. In your own container, this is a folder inside it. If empty, Orca asks when it connects.",
       "folderTitle": "Choose a folder for Orca",
       "folderQuestion": "Your projects and worktrees go there. It is a folder on {{machine}}.",
+      "folderQuestionInside": "Your projects and worktrees go there. Give a folder in the container {{container}}, or one on {{machine}} that the container can use too.",
+      "setup": {
+        "connecting": "Connecting to {{host}}",
+        "connected": "Connected to {{host}}",
+        "failed": "Could not connect to {{host}}",
+        "wait": "The first time, this can take a few minutes.",
+        "connectedHelp": "The sidebar shows the Claude Code sessions that run there. To start new work, add a project on this machine.",
+        "noReason": "Orca got no reason for it.",
+        "close": "Close",
+        "background": "Continue in the background"
+      },
       "name": "Container",
       "nameExample": "claude",
       "nameHelp": "The name of the Docker container with your Claude Code sessions, for Orca to work in it. If empty, Orca asks when it finds one, and otherwise makes its own container.",

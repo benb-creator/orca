@@ -1,17 +1,47 @@
-import type { ContainerSetupHooks } from './container-setup'
+import { errorMessage } from '#shared/errors/error-message'
+import type { ContainerSetupHooks, FolderQuestion } from './container-setup'
 
+export type FolderCheck = { folder: string } | { problem: string }
+
+/** Asks until the folder can be used, and says each time why the last answer can't. */
 export async function pickedFolder(
   saved: string | undefined,
-  place: string,
+  question: FolderQuestion,
   home: string,
   hooks: ContainerSetupHooks,
-  suggested = ''
+  check: (folder: string) => Promise<FolderCheck> = async (folder) => ({ folder })
 ): Promise<string> {
-  const folder = saved?.trim() || (await hooks.askFolder(place, suggested))?.trim()
-  if (!folder) {
-    throw new Error(`Orca needs a folder on ${place} for your projects and worktrees.`)
+  let asked = question
+  let answer = saved?.trim()
+  for (;;) {
+    answer ||= (await hooks.askFolder(asked))?.trim()
+    if (!answer) {
+      const place = question.container ? `in the container ${question.container} on` : 'on'
+      throw new Error(
+        `Orca needs a folder ${place} ${question.machine} for your projects and worktrees.`
+      )
+    }
+    const checked = await checkedPath(answer, home, check)
+    if ('folder' in checked) {
+      return checked.folder
+    }
+    asked = { ...question, suggested: answer, problem: checked.problem }
+    answer = undefined
   }
-  return sharedFolderPath(folder, home)
+}
+
+async function checkedPath(
+  answer: string,
+  home: string,
+  check: (folder: string) => Promise<FolderCheck>
+): Promise<FolderCheck> {
+  let path: string
+  try {
+    path = sharedFolderPath(answer, home)
+  } catch (error) {
+    return { problem: errorMessage(error) }
+  }
+  return check(path)
 }
 
 /** An absolute path. Refuses folders that would let the container change the machine's own setup. */
