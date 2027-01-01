@@ -4,7 +4,7 @@
 // linux_glibc_floor), so the result doesn't depend on the C library of this machine.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, realpathSync } from 'node:fs'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { delimiter, dirname, join, relative, resolve, sep } from 'node:path'
 import { ensurePinnedNodeExecutable } from '../prebuilds/pinned-node-downloads.mjs'
 
 const ROOT = resolve(import.meta.dirname, '../../../..')
@@ -74,6 +74,21 @@ function packageStores() {
   return [...stores]
 }
 
+const buildHome = (arch) => join(ROOT, 'out', 'container-server-build', arch)
+
+/** Packaging compiles Rust on this computer: with the Rust the image just put into the checkout. */
+function rustOfImage() {
+  const home = buildHome(process.arch)
+  const bin = join(home, '.cargo', 'bin')
+  return process.platform === 'linux' && existsSync(join(bin, 'cargo'))
+    ? {
+        CARGO_HOME: join(home, '.cargo'),
+        RUSTUP_HOME: join(home, '.rustup'),
+        PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`
+      }
+    : {}
+}
+
 function docker(args) {
   try {
     execFileSync('docker', args, { cwd: ROOT, stdio: 'inherit' })
@@ -89,7 +104,7 @@ async function buildSlot(arch) {
   const slot = `linux-${arch}-glibc`
   const { platform, image } = ARCHES[arch]
   const node = await ensurePinnedNodeExecutable({ target: slot })
-  const home = join(ROOT, 'out', 'container-server-build', arch)
+  const home = buildHome(arch)
   mkdirSync(home, { recursive: true })
   const readOnly = packageStores().flatMap((path) => ['-v', `${path}:${path}:ro`])
   docker([
@@ -138,7 +153,11 @@ export async function buildContainerServer() {
     ],
     { cwd: ROOT, stdio: 'inherit' }
   )
-  return { ORCA_REQUIRE_ORCAD_TEMPLATE: '1', ORCA_ORCAD_TEMPLATE_TARGETS: targets }
+  return {
+    ...rustOfImage(),
+    ORCA_REQUIRE_ORCAD_TEMPLATE: '1',
+    ORCA_ORCAD_TEMPLATE_TARGETS: targets
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
