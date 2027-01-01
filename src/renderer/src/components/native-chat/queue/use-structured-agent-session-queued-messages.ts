@@ -1,3 +1,4 @@
+import { queuedMessageCardSendNowAction } from '#shared/agent-session/view/queued-message-send-now-action'
 import { runWithFinally } from '@/lib/run-with-finally'
 import { useStructuredAgentSessionQueuedReorder } from './use-structured-agent-session-queued-reorder'
 // Host owns durable queued drafts; this pane routes card/header actions and holds only open-edit typing.
@@ -223,7 +224,9 @@ export function useStructuredAgentSessionQueuedMessages(args: {
   }, [editingMessageId, head, readInFlight, steer])
   // The same checks as the press, read from rendered state, so the composer never offers a dead steer.
   const headSteers =
-    head !== null && editingMessageId !== head.messageId && !inFlight.has(head.messageId)
+    head !== null &&
+    queuedMessageCardSendNowAction(head, isWorking, steerInterrupts) !== 'interrupt' &&
+    editingMessageId !== head.messageId && !inFlight.has(head.messageId)
 
   const { begin: edit, capable: editCapable, editor } = editing
   const editAcquiring = editor?.acquiring

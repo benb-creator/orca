@@ -20,6 +20,8 @@ export type StructuredAgentSessionQueueDelivery = {
   capability: StructuredAgentSessionHostCapabilityState
   /** The follow-up setting reads Queue. */
   followUpsQueue: boolean
+  /** A send into the running turn would cancel it, so none goes there. */
+  steerInterrupts?: boolean
   isWorking: boolean
   stopping: boolean
   session: Parameters<typeof structuredAgentSessionQueueEnabled>[1]
@@ -32,7 +34,7 @@ export function structuredAgentSessionSendQueues(
   alternate?: boolean
 ): boolean {
   const followUpsQueue = structuredAgentSessionFollowUpsQueue(queue.followUpsQueue, {
-    alternate,
+    alternate: alternate && !queue.steerInterrupts,
     isWorking: queue.isWorking,
     stopping: queue.stopping
   })

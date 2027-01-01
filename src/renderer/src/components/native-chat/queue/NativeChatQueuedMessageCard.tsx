@@ -332,7 +332,8 @@ export function NativeChatQueuedMessageCard({
           ) : null}
           {/* Every row keeps its own Steer at rest, since each sends that one message. A command
               never steers: its Send shows only while the agent is idle. */}
-          {queuedMessageCardOffersSend(card, agentWorking) ? (
+          {/* A send that would stop the running turn waits for its end instead. */}
+          {queuedMessageCardOffersSend(card, agentWorking) && sendNow.action !== 'interrupt' ? (
             <QueuedMessageSendButton
               sendNow={sendNow}
               failure={retries ? caption : null}

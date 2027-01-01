@@ -139,6 +139,7 @@ export function useStructuredAgentSession(
   const queue = {
     capability: queueCapability,
     followUpsQueue: queueFollowUps || options.agentSteerInterrupts,
+    steerInterrupts: options.agentSteerInterrupts,
     isWorking,
     stopping: stopControl.stopping,
     session: transportState,
